@@ -135,8 +135,12 @@ Explanation of each parameter (run topsicle --help):
 | --rangecp                    | INT       | Optional, set range of changepoint plot for visualization, default is maxlengthtelo (default: None)         |
 | --read_check                 | STR       | Optional, get telomere of a specific read (default: None)                                                   |
 | --override, -ov              |           | Override telolengths_all.csv file but keep subset fastq (default: False)                                                             |
-| --threads, -t                | INT       | Number of CPU cores to use (default: all available cores)                                                   |
+| --threads, -t                | INT       | Number of CPU cores to use (default: all available cores). One core reads the file, the others find telomere boundaries, so this speeds up a single input file |
 | --version, -v               |        |  Show program's version number and exit                                         |
+
+#### Speed
+
+Topsicle reads each input file once and uses all `--threads` on that one file, so there is no need to split a FASTQ into parts. For `.gz` input most of the run time is decompression. Installing [rapidgzip](https://github.com/mxmlnkn/rapidgzip) (`pip install rapidgzip`) is optional and lets Topsicle decompress with several threads; without it Topsicle uses python-isal or `pigz` if present, and otherwise Python's gzip module.
 
 ### 2.1.3 Explanation of output
 Topsicle will output a .csv file containing the read ID and telomere length of all reads in the --inputDir that passed filtering.
