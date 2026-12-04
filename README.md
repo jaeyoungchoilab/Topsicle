@@ -129,12 +129,12 @@ Explanation of each parameter (run topsicle --help):
 | --cutoff                     | FLOAT             | TRC statistics threshold, one value (default: 0.7)                        |
 | --windowSize                 | INT       | Sliding window size (default: 100)                                                                |
 | --slide                      | INT       | Window sliding step. Default is telomere k-mer length (default: None)                           |
-| --trimfirst                  | INT       | Length of intial number of base pairs to trim (default: 100)                          |
+| --trimfirst                  | INT       | Number of bases to skip at the telomere end of each read when locating the boundary, for adapter or low-quality bases (default: 100). The skipped bases still count towards the telomere length, and the TRC statistic is computed on the untrimmed read |
 | --maxlengthtelo              | INT       | Longest possible length of telomere for any given read (default: 20000)                              |
 | --plot                       |           | Optional, generate plot showing for each telomere read the abundance across the sequencing reead and the change point (default: False)                         |
 | --rangecp                    | INT       | Optional, set range of changepoint plot for visualization, default is maxlengthtelo (default: None)         |
 | --read_check                 | STR       | Optional, get telomere of a specific read (default: None)                                                   |
-| --override, -ov              |           | Override telolengths_all.csv file but keep subset fastq (default: False)                                                             |
+| --override, -ov              |           | Overwrite an existing telolengths_all.csv in the output folder (default: False). The subset file of telomere reads is rewritten on every run |
 | --threads, -t                | INT       | Number of CPU cores to use (default: all available cores). One core reads the file, the others find telomere boundaries, so this speeds up a single input file |
 | --version, -v               |        |  Show program's version number and exit                                         |
 
