@@ -207,7 +207,8 @@ def window_counts(s, kmers, window_size, slide, legacy=False):
     counts = np.zeros((len(kmers), starts.size), dtype=np.int64)
     if starts.size == 0:
         return starts, counts
-    wlen = window_size - 1  # v1.1.0 windows are one base shorter than windowSize
+    # v1.1.0 windows were one base shorter than windowSize
+    wlen = window_size - 1 if legacy else window_size
     arr = np.frombuffer(s.encode("ascii", "replace"), dtype=np.uint8)
 
     for row, kmer in enumerate(kmers):
@@ -290,7 +291,8 @@ def telomere_length(seq, tail, origin, comp, window_size, slide, trimfirst, maxl
         seq, tail, origin, comp, window_size, slide, trimfirst, maxlengthtelo, legacy=legacy)
     x = starts + trimfirst
     y = counts.sum(axis=0) / len(kmers)
-    cp = single_changepoint(y) if starts.size else None
+    # v1.1.0 only tested every 5th window as a possible boundary (ruptures default)
+    cp = single_changepoint(y, jump=5 if legacy else 1) if starts.size else None
     boundary = 0
     if cp is not None:
         point = int(x[cp])
