@@ -145,6 +145,17 @@ Explanation of each parameter (run topsicle --help):
 
 Topsicle reads each input file once and uses all `--threads` on that one file, so there is no need to split a FASTQ into parts. For `.gz` input most of the run time is decompression. Installing [rapidgzip](https://github.com/mxmlnkn/rapidgzip) (`pip install rapidgzip`) is optional and lets Topsicle decompress with several threads; without it Topsicle uses python-isal or `pigz` if present, and otherwise Python's gzip module.
 
+Run time of version 2.0.0 against version 1.1.0 on the same files (wall-clock time, 2 CPU cores, default settings):
+
+| Test file | Reads in file | Telomere reads | v1.1.0 | v2.0.0 |
+|-----------|---------------|----------------|--------|--------|
+| Human HG002 PacBio HiFi telomere reads (`.fa.gz`) | 4,253 | 1,734 | 197 s | 3.0 s |
+| Human HG002 ONT telomere reads (`.fa.gz`) | 1,299 | 681 | 74 s | 2.4 s |
+| Simulated whole-genome ONT file (`.fastq.gz`, 335 Mb) | 20,000 | 300 | 32 s | 3.6 s |
+| Simulated telomere-rich file (`.fastq`) | 4,000 | 1,494 | 260 s | 2.7 s |
+
+Each v2.0.0 time includes about 2 seconds of start-up. In version 1.1.0 the run time grew with the square of the number of telomere reads, because the subset file was read again for every telomere read; in version 2.0.0 it grows in step with the size of the input. The HG002 files are the telomere read sets that ship with [Telogator2](https://github.com/zstephens/telogator2) as test data. Full-size whole-genome datasets have not been timed.
+
 ### 2.1.3 Explanation of output
 Topsicle will output a .csv file containing the read ID and telomere length of all reads in the --inputDir that passed filtering.
 
