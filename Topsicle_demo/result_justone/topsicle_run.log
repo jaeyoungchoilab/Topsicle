@@ -1,28 +1,38 @@
-[2025-06-27 17:43:12] inputDir: /kuhpc/work/jychoi/l233n428/Topsicle/Topsicle_demo/data_col0_teloreg_chr
-[2025-06-27 17:43:12] outputDir: result_all
-[2025-06-27 17:43:12] pattern: CCCTAAA
-[2025-06-27 17:43:12] minSeqLength: 9000
-[2025-06-27 17:43:12] rawcountpattern: False
-[2025-06-27 17:43:12] telophrase: None
-[2025-06-27 17:43:12] cutoff: 0.7
-[2025-06-27 17:43:12] windowSize: 100
-[2025-06-27 17:43:12] slide: 6
-[2025-06-27 17:43:12] trimfirst: 100
-[2025-06-27 17:43:12] maxlengthtelo: 20000
-[2025-06-27 17:43:12] plot: False
-[2025-06-27 17:43:12] rangecp: None
-[2025-06-27 17:43:12] read_check: None
-[2025-06-27 17:43:12] override: False
-[2025-06-27 17:43:12] threads: None
-[2025-06-27 17:43:12] Starting Topsicle analysis
-[2025-06-27 17:43:12] By default, Topsicle allocates nmber of cores: 24
-[2025-06-27 17:43:12] Output will be here: result_all/telolengths_all.csv
-[2025-06-27 17:43:12] No telophrase provided, use kmer: [5]
-[2025-06-27 17:43:12] patterns to search: ['AAACC', 'AACCC', 'ACCCT', 'CCCTA', 'CCTAA', 'CTAAA', 'TAAAC', 'TTTGG', 'TTGGG', 'TGGGA', 'GGGAT', 'GGATT', 'GATTT', 'ATTTG']
-[2025-06-27 17:43:12] begin processing reads
-[2025-06-27 17:43:12] Temporary fasta file with TRC more than 0.7: result_justone/Col-0-6909_GWHBDNP00000001.1_nano_right.fastq_trc_over_0.7.fastq
-[2025-06-27 17:43:14] finished processing all reads
-[2025-06-27 17:43:14] k-mer: 5, with TRC >= 0.7, median telomere length is 2110.00 bp
-[2025-06-27 17:43:14] asymptotic TRC, or recommended cutoff: 0.897
-[2025-06-27 17:43:14] Median telomere length for reads with TRC cutoff >= 0.897: 2050.00 bp
-[2025-06-27 17:43:14] All telomere found, have a nice day.
+[2026-12-03 20:28:04] version: False
+[2026-12-03 20:28:04] inputDir: Topsicle_demo/data_col0_teloreg_chr
+[2026-12-03 20:28:04] outputDir: Topsicle_demo/result_justone
+[2026-12-03 20:28:04] pattern: CCCTAAA
+[2026-12-03 20:28:04] minSeqLength: 9000
+[2026-12-03 20:28:04] rawcountpattern: True
+[2026-12-03 20:28:04] telophrase: [4]
+[2026-12-03 20:28:04] cutoff: 0.7
+[2026-12-03 20:28:04] windowSize: 100
+[2026-12-03 20:28:04] slide: None
+[2026-12-03 20:28:04] trimfirst: 100
+[2026-12-03 20:28:04] maxlengthtelo: 20000
+[2026-12-03 20:28:04] plot: True
+[2026-12-03 20:28:04] rangecp: None
+[2026-12-03 20:28:04] read_check: ERR11436636.264705
+[2026-12-03 20:28:04] override: False
+[2026-12-03 20:28:04] legacy: False
+[2026-12-03 20:28:04] threads: 4
+[2026-12-03 20:28:04] Starting Topsicle analysis
+[2026-12-03 20:28:04] Specified number of cores are/is: 4
+[2026-12-03 20:28:04] Output will be here: Topsicle_demo/result_justone/telolengths_all.csv
+[2026-12-03 20:28:04] patterns to search: (['AAAC', 'AACC', 'ACCC', 'CCCT', 'CCTA', 'CTAA', 'TAAA'], ['TTTG', 'TTGG', 'TGGG', 'GGGA', 'GGAT', 'GATT', 'ATTT'])
+[2026-12-03 20:28:04] begin processing reads
+[2026-12-03 20:28:04] processing file: Topsicle_demo/data_col0_teloreg_chr/Col-0-6909_GWHBDNP00000001.1_nano_right.fastq.gz
+[2026-12-03 20:28:04] subsetting raw dataset based on TRC cutoff
+[2026-12-03 20:28:04] checking specific read: ERR11436636.264705
+[2026-12-03 20:28:04] Reads in file: 44; longer than 9000 bp: 36; with TRC > 0.7: 24
+[2026-12-03 20:28:04] Temporary file with TRC more than 0.7: Topsicle_demo/result_justone/Col-0-6909_GWHBDNP00000001.1_nano_right.fastq_trc_over_0.7.fastq
+[2026-12-03 20:28:04] finished processing all reads
+[2026-12-03 20:28:04] k-mer: 4, with TRC >= 0.7, median telomere length is 2187.00 bp
+[2026-12-03 20:28:04] Not enough data points to recommend TRC cutoff.
+Read flags, k-mer 4 (column 'flag' in telolengths_all.csv):
+  ok                 1
+  no_boundary        0   no clear drop in repeat density at the boundary
+  internal_gap       0   long stretch with almost no repeats inside the telomere
+  median telomere length: 2187.00 bp from the 1 unflagged read
+  median with flagged reads included: 2187.00 bp from the 1 read
+[2026-12-03 20:28:04] All telomere found, have a nice day.

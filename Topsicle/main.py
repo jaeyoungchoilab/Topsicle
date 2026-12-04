@@ -326,9 +326,9 @@ def analysis_run(args):
             for code, note in FLAG_NOTES.items():
                 lines.append(f"  {code:<13}{flags.get(code, 0):>7}   {note}")
             if n_ok:
-                lines.append(f"  median telomere length: {np.median(phrase_to_telo[phrase]):.2f} bp from the {n_ok} unflagged reads")
+                lines.append(f"  median telomere length: {np.median(phrase_to_telo[phrase]):.2f} bp from the {n_ok} unflagged read{'' if n_ok == 1 else 's'}")
             if n_all:
-                lines.append(f"  median with flagged reads included: {np.median(phrase_to_all[phrase]):.2f} bp from all {n_all} reads")
+                lines.append(f"  median with flagged reads included: {np.median(phrase_to_all[phrase]):.2f} bp from {'the 1 read' if n_all == 1 else f'all {n_all} reads'}")
             tprint_block("\n".join(lines))
 
     return tprint("All telomere found, have a nice day.")

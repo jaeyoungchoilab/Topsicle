@@ -1,22 +1,57 @@
----- Topsicle run parameters ---
-[2025-06-27 17:14:12] inputDir: /kuhpc/work/jychoi/l233n428/Topsicle/Topsicle_demo/data_col0_teloreg_chr
-[2025-06-27 17:14:12] outputDir: result_all
-[2025-06-27 17:14:12] pattern: CCCTAAA
-[2025-06-27 17:14:12] minSeqLength: 9000
-[2025-06-27 17:14:12] rawcountpattern: False
-[2025-06-27 17:14:12] telophrase: None
-[2025-06-27 17:14:12] cutoff: 0.7
-[2025-06-27 17:14:12] windowSize: 100
-[2025-06-27 17:14:12] slide: 6
-[2025-06-27 17:14:12] trimfirst: 100
-[2025-06-27 17:14:12] maxlengthtelo: 20000
-[2025-06-27 17:14:12] plot: False
-[2025-06-27 17:14:12] rangecp: None
-[2025-06-27 17:14:12] read_check: None
-[2025-06-27 17:14:12] override: False
-[2025-06-27 17:14:12] threads: None
-=======
-# log file when running Topsicle demo in the terminal directly
-[2025-06-12 09:20:24] Specified number of cores are/is: 4
-[2025-06-12 09:20:24] Output will be here: /kuhpc/work/jychoi/l233n428/Topsicle/Topsicle_demo/result_all/telolengths_all.csv
-[2025-06-12 09:20:24] No telophrase provided, use kmer: [5]
+[2026-12-03 20:27:44] version: False
+[2026-12-03 20:27:44] inputDir: Topsicle_demo/data_col0_teloreg_chr
+[2026-12-03 20:27:44] outputDir: Topsicle_demo/result_all
+[2026-12-03 20:27:44] pattern: CCCTAAA
+[2026-12-03 20:27:44] minSeqLength: 9000
+[2026-12-03 20:27:44] rawcountpattern: False
+[2026-12-03 20:27:44] telophrase: None
+[2026-12-03 20:27:44] cutoff: 0.7
+[2026-12-03 20:27:44] windowSize: 100
+[2026-12-03 20:27:44] slide: None
+[2026-12-03 20:27:44] trimfirst: 100
+[2026-12-03 20:27:44] maxlengthtelo: 20000
+[2026-12-03 20:27:44] plot: False
+[2026-12-03 20:27:44] rangecp: None
+[2026-12-03 20:27:44] read_check: None
+[2026-12-03 20:27:44] override: False
+[2026-12-03 20:27:44] legacy: False
+[2026-12-03 20:27:44] threads: 4
+[2026-12-03 20:27:44] Starting Topsicle analysis
+[2026-12-03 20:27:44] Specified number of cores are/is: 4
+[2026-12-03 20:27:44] Output will be here: Topsicle_demo/result_all/telolengths_all.csv
+[2026-12-03 20:27:44] No telophrase provided, use kmer: [5]
+[2026-12-03 20:27:44] patterns to search: (['AAACC', 'AACCC', 'ACCCT', 'CCCTA', 'CCTAA', 'CTAAA', 'TAAAC'], ['TTTGG', 'TTGGG', 'TGGGA', 'GGGAT', 'GGATT', 'GATTT', 'ATTTG'])
+[2026-12-03 20:27:44] begin processing reads
+[2026-12-03 20:27:44] processing file: Topsicle_demo/data_col0_teloreg_chr/Col-0-6909_GWHBDNP00000001.1_nano_right.fastq.gz
+[2026-12-03 20:27:44] subsetting raw dataset based on TRC cutoff
+[2026-12-03 20:27:44] Reads in file: 44; longer than 9000 bp: 36; with TRC > 0.7: 17
+[2026-12-03 20:27:44] Temporary file with TRC more than 0.7: Topsicle_demo/result_all/Col-0-6909_GWHBDNP00000001.1_nano_right.fastq_trc_over_0.7.fastq
+[2026-12-03 20:27:44] finished processing all reads
+[2026-12-03 20:27:44] k-mer: 5, with TRC >= 0.7, median telomere length is 2148.50 bp
+[2026-12-03 20:27:44] k-mer: 5, telomere length against TRC for 16 reads:
+ 3.1k|         #
+     |#               #
+     |******             #
+     |     #************               *******
+     |                  ***************
+ 1.7k|        #
+     |
+     |
+     |               #
+     |
+     |
+ 0.0k|
+     +----------------------------------------
+                               ^
+      0.74                                0.94
+      TRC   . : # reads   * fit   ^ turning point
+[2026-12-03 20:27:44] WARNING: the turning point of the fitted curve (TRC 0.872) is its lowest point, not a levelling-off point. Treat the recommended cutoff with caution.
+[2026-12-03 20:27:44] asymptotic TRC, or recommended cutoff: 0.872
+[2026-12-03 20:27:44] Median telomere length for reads with TRC cutoff >= 0.872: 1945.50 bp
+Read flags, k-mer 5 (column 'flag' in telolengths_all.csv):
+  ok                16
+  no_boundary        0   no clear drop in repeat density at the boundary
+  internal_gap       1   long stretch with almost no repeats inside the telomere
+  median telomere length: 2148.50 bp from the 16 unflagged reads
+  median with flagged reads included: 2159.00 bp from all 17 reads
+[2026-12-03 20:27:44] All telomere found, have a nice day.

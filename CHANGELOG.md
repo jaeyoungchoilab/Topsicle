@@ -55,6 +55,7 @@ Speed, and fixes from a line-by-line check of the code against the published met
   versions need 3.9). Tested with Python 3.9, 3.11, 3.12 and 3.13.
 
 ### Documentation
+- The example outputs in `Topsicle_demo` are regenerated with version 2.0.0, and two README links that pointed to missing files are fixed.
 - New tutorial, `docs/tutorial.md`: a complete run on the example reads, with each output explained.
 - `--trimfirst`, `--maxlengthtelo` and `--override` are described as they behave.
 
