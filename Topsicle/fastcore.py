@@ -78,8 +78,11 @@ def _open_binary(path, threads=1):
 def sniff_format(path):
     """Return 'fastq', 'fasta' or None, plus whether a FASTQ is plain 4-line."""
     opener = gzip.open if path.endswith(".gz") else open
-    with opener(path, "rt", encoding="utf-8") as handle:
-        lines = [handle.readline() for _ in range(5)]
+    try:
+        with opener(path, "rt", encoding="utf-8") as handle:
+            lines = [handle.readline() for _ in range(5)]
+    except (UnicodeDecodeError, OSError, EOFError):  # binary or unreadable file: not reads
+        return None, False
     if lines[0].startswith("@"):
         four_line = (lines[2].startswith("+")
                      and len(lines[1]) == len(lines[3])

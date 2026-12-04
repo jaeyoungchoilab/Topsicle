@@ -181,7 +181,15 @@ def analysis_run(args):
             pool = None
             init_worker(worker_params)
         try:
+            out_dir = os.path.abspath(args.outputDir) + os.sep
             for seq_loc in sorted(filenames):
+                if os.path.isdir(args.inputDir):
+                    # an input folder may hold other files, or the output folder itself
+                    if os.path.abspath(seq_loc).startswith(out_dir):
+                        continue
+                    if sniff_format(seq_loc)[0] is None:
+                        tprint("skipping (not a FASTA/FASTQ file):", seq_loc)
+                        continue
                 tprint("processing file:", seq_loc)
                 for read_id, trc_val, telolen in process_file(args, seq_loc, telo_phrase, sliding_val, pool, num_cores):
                     phrase_to_telo[telo_phrase].append(float(telolen))
