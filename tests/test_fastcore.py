@@ -162,6 +162,27 @@ def test_default_mode_is_centred():
         assert -65 <= np.median(err_old) <= -35, (pattern, np.median(err_old))
 
 
+def test_read_flags():
+    rng = random.Random(8)
+    origin, comp = new.telomere_kmers("CCCTAAA", 5)
+    rand = lambda n: "".join(rng.choice("ACGT") for _ in range(n))
+    telo = lambda n: mutate(("CCCTAAA" * (n // 7 + 2))[:n], 0.05, rng)
+
+    def flag_of(seq):
+        return new.telomere_length(seq, "forward", origin, comp, 100, 7, 100, 20000, return_profile=True)[-1]
+
+    for _ in range(10):
+        # ordinary telomere read
+        assert flag_of(telo(rng.randint(1000, 6000)) + rand(12000)) == new.FLAG_OK
+        # telomere from end to end: no real boundary
+        assert flag_of(telo(rng.randint(9500, 15000))) == new.FLAG_NO_BOUNDARY
+        # telomere longer than the analysed stretch
+        assert flag_of(telo(25000) + rand(8000)) == new.FLAG_NO_BOUNDARY
+    # legacy mode has no flags
+    seq = telo(3000) + rand(12000)
+    assert new.telomere_length(seq, "forward", origin, comp, 100, 7, 100, 20000, return_profile=True, legacy=True)[-1] == ""
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
