@@ -126,7 +126,7 @@ Explanation of each parameter (run topsicle --help):
 | --minSeqLength               | INT       | Minimum length of a long read sequence that will be analyzed (default: 9000)                              |
 | --rawcountpattern            |           | Output raw count of the k-mer for each window (default: False)                             |
 | --telophrase                 | INT [INT ...] | Length of telomere k-mer to search. By default will use telomere k-mer length minus 2 (default: None)            |
-| --cutoff                     | FLOAT [FLOAT ...] | TRC statistics threshold (default: 0.7)                        |
+| --cutoff                     | FLOAT             | TRC statistics threshold, one value (default: 0.7)                        |
 | --windowSize                 | INT       | Sliding window size (default: 100)                                                                |
 | --slide                      | INT       | Window sliding step. Default is telomere k-mer length (default: None)                           |
 | --trimfirst                  | INT       | Length of intial number of base pairs to trim (default: 100)                          |
