@@ -1,4 +1,4 @@
-"""Check that Topsicle.fastcore gives exactly the same numbers as the v1.1.0 code in allsteps.py.
+"""Check that Topsicle.fastcore with legacy=True gives exactly the same numbers as the v1.1.0 code in allsteps.py.
 
 Run with:  python tests/test_fastcore.py     (or: pytest tests/)
 Needs ruptures (only used here, as the reference for the change point).
@@ -130,7 +130,7 @@ def test_reads_match_v110():
             for (idx, read_id, seq, tail), trc in zip(tasks, stats["trc"]):
                 assert tail == expected_calls[read_id][2]
                 assert trc == expected_calls[read_id][3]
-                got = new.telomere_length(seq, tail, origin, comp, window, slide, trim, maxlen)
+                got = new.telomere_length(seq, tail, origin, comp, window, slide, trim, maxlen, legacy=True)
                 assert got == old_step2(path, read_id, pattern, k, tail, window, slide, trim, maxlen), \
                     (case, read_id)
 
@@ -138,7 +138,7 @@ def test_reads_match_v110():
                 raw_old = old.rawCountPattern(filepath=path, read=read_id, pattern_telo=pattern,
                                               windowSize=window, slide=slide, trimfirst=trim,
                                               cut_length=k, minSeqLength=9000, maxlengthtelo=maxlen, tail=tail)
-                starts, counts, kmers, _ = new.telomere_profile(seq, tail, origin, comp, window, slide, trim, maxlen)
+                starts, counts, kmers, _ = new.telomere_profile(seq, tail, origin, comp, window, slide, trim, maxlen, legacy=True)
                 assert raw_old["count"].tolist() == counts.T.reshape(-1).tolist(), (case, read_id, "raw counts")
                 assert raw_old["position"].tolist() == np.repeat(starts, len(kmers)).tolist()
                 assert raw_old["pattern"].tolist() == kmers * starts.size
