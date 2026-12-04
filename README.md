@@ -23,13 +23,13 @@ Nguyen, L., & Choi, J. Y. (2025). Topsicle: a method for estimating telomere len
 
 ## 1. Getting started
 
-Topsicle is written in Python 3.6, but tested in Python 3.10 and 3.12 versions.
+Topsicle needs Python 3.9 or newer. Version 2.0.0 was tested with Python 3.9, 3.11, 3.12 and 3.13.
 
 ### 1.1. From source (GitHub)
 
 Make a new environment for this package 
 ```bash
-python3 -m venv Topsicle   # minimum python version required is 3.6.8
+python3 -m venv Topsicle   # minimum python version required is 3.9
 source ./Topsicle/bin/activate
 # update pip if necessary 
 pip install --upgrade pip
@@ -48,18 +48,20 @@ cd Topsicle
 pip install -e .
 ```
 
-With upcoming [pip update](https://github.com/pypa/pip/issues/11457), cython might requires to be installed manually. Also, to manually install dependencies:
+This installs the packages Topsicle needs:
 
-``` 
+```
 biopython>=1.75
-cython>=0.29.21 
 matplotlib>=3.3.4
-matplotlib-inline>=0.1.6
 numpy>=1.22.4
 pandas>=2.2.0
-ruptures==1.1.9
 seaborn>=0.11.2
 ```
+
+Optional packages:
+
+- `rapidgzip`: faster reading of `.gz` files, using several threads (`pip install rapidgzip`, or `pip install -e ".[fast]"`).
+- `ruptures==1.1.9`: only needed to run the test script `tests/test_fastcore.py` (`pip install -e ".[test]"`). From version 2.0.0 Topsicle finds the change point itself and no longer needs `ruptures` or `cython` to run.
 
 Verify the installation:
 ```bash

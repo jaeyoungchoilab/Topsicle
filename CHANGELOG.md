@@ -46,9 +46,15 @@ Speed, and fixes from a line-by-line check of the code against the published met
 - `--read_check` works with `--rawcountpattern`, and reports a read that is below the cutoff
   without crashing.
 
+### Installation
+- `ruptures` and `cython` are no longer required to run Topsicle. `ruptures` is only needed for
+  the test script (`pip install -e ".[test]"`). `rapidgzip` is optional, for faster `.gz` reading.
+- `matplotlib-inline` is removed from the requirements; nothing imported it.
+- The minimum Python version is 3.9 (it was stated as 3.6, but the required pandas and numpy
+  versions need 3.9). Tested with Python 3.9, 3.11, 3.12 and 3.13.
+
 ### Documentation
 - `--trimfirst`, `--maxlengthtelo` and `--override` are described as they behave.
-- `ruptures` is only needed for the tests and the legacy functions in `allsteps.py`.
 
 ## 1.1.0
 - Only count telomere repeats in the correct orientation.
