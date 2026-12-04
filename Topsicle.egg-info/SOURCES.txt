@@ -1,0 +1,16 @@
+LICENSE
+README.md
+setup.py
+Topsicle/__init__.py
+Topsicle/allsteps.py
+Topsicle/descriptive_plot.py
+Topsicle/fastcore.py
+Topsicle/main.py
+Topsicle/textplot.py
+Topsicle.egg-info/PKG-INFO
+Topsicle.egg-info/SOURCES.txt
+Topsicle.egg-info/dependency_links.txt
+Topsicle.egg-info/entry_points.txt
+Topsicle.egg-info/requires.txt
+Topsicle.egg-info/top_level.txt
+tests/test_fastcore.py

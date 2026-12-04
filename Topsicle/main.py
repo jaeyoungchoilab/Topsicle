@@ -27,6 +27,9 @@ import csv
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 # import our package here 
 from Topsicle.allsteps import *
+from Topsicle.fastcore import (sniff_format, scan_file, process_read, init_worker, c_rich_pattern,
+                               FLAG_OK, FLAG_NOTES)
+from Topsicle.textplot import trc_length_plot
 
 def get_log_path(args):
     # Use outputDir if available, else current directory
@@ -44,114 +47,65 @@ def tprint(*args, **kwargs):
         with open(tprint.logfile, "a") as f:
             f.write(line + "\n")
 
+def tprint_block(text):
+    """Print a multi-line block as it is (no time stamps) and copy it to the log file."""
+    print(text)
+    if hasattr(tprint, "logfile"):
+        with open(tprint.logfile, "a") as f:
+            f.write(text + "\n")
+
 verbose = False
 def vprint(*args, **kwargs):
     if verbose:
         print(*args, **kwargs)
 
-def process_file(args, seq_loc, telo_phrase, pattern,sliding_val,lock):
+def process_file(args, seq_loc, telo_phrase, sliding_val, pool, num_cores):
+    """Analyze one FASTA/FASTQ file in a single pass.
+
+    The main process reads the file and computes the TRC statistic for every read;
+    reads that pass are written to the subset file and handed to the worker pool,
+    which finds the telomere-subtelomere boundary. Results come back in file order.
+    """
     tprint("subsetting raw dataset based on TRC cutoff")
     base_name = os.path.basename(seq_loc)
     file_name = os.path.splitext(base_name)[0]
-    min_cutoff = min(args.cutoff) if isinstance(args.cutoff, (list, tuple)) else args.cutoff
-    read_w_telo_mver = patternTRC_count(filepath=seq_loc, no_bp=1000, read_length=args.minSeqLength, telopattern=args.pattern, cutoff=min_cutoff, kmer=telo_phrase)
-    
-    read_ID_w_telo_mver = [item[0] for item in read_w_telo_mver]
-    trc_read_w_telo_all = [item[3] for item in read_w_telo_mver]
-    read_ID_w_telo_mver_tail = {item[0]: item[2] for item in read_w_telo_mver}
+    min_cutoff = args.cutoff
 
-    # get reads that potentially have telomere
-    fasta_temp = os.path.join(args.outputDir, f"{file_name}_trc_over_{min_cutoff}.fasta")
-    if os.path.exists(fasta_temp):
-        tprint(f"Temporary fasta file already exists: {fasta_temp}. Using existing file.")
-    else:
-        if seq_loc.endswith(".gz"):
-            open_func = lambda f: gzip.open(f, "rt", encoding="utf-8")
-            seq_format = "fastq" if seq_loc.endswith(".fastq.gz") or seq_loc.endswith(".fq.gz") else "fasta"
-        else:
-            open_func = lambda f: open(f, "rt")
-            seq_format = "fastq" if seq_loc.endswith(".fastq") or seq_loc.endswith(".fq") else "fasta"
+    seq_format, _ = sniff_format(seq_loc)
+    subset_ext = "fastq" if seq_format == "fastq" else "fasta"
+    subset_path = os.path.join(args.outputDir, f"{file_name}_trc_over_{min_cutoff}.{subset_ext}")
 
-        # Decide output format and extension
-        if seq_format == "fastq":
-            out_format = "fastq"
-            fasta_temp = os.path.join(args.outputDir, f"{file_name}_trc_over_{min_cutoff}.fastq")
-        else:
-            out_format = "fasta"
-            fasta_temp = os.path.join(args.outputDir, f"{file_name}_trc_over_{min_cutoff}.fasta")
-
-        with open_func(seq_loc) as in_handle, open(fasta_temp, "w") as out_handle:
-            for record in SeqIO.parse(in_handle, seq_format):
-                if record.id in read_ID_w_telo_mver:
-                    SeqIO.write(record, out_handle, out_format)
-        tprint(f"Temporary fasta file with TRC more than {min_cutoff}:", fasta_temp)
-
-    bound_all_detected = []
-    image_num = 1
-    # in case wanting to check a specific read only 
     if args.read_check:
         tprint("checking specific read:", args.read_check)
-        tail = read_ID_w_telo_mver_tail.get(args.read_check, None)
-        tprint("step 2 on:", args.read_check)
-        bound_res = bound_detect(filepath=fasta_temp, read=args.read_check, pattern_telo=pattern, windowSize=args.windowSize, tail=tail, cut_length=telo_phrase,
-                                 slide=sliding_val, trimfirst=args.trimfirst, plot_yes_no=args.plot, maxlengthtelo=args.maxlengthtelo,plotcp_range=args.rangecp)
-        
-        readID, telolen = bound_res[0]
 
-        try:
-            idx = read_ID_w_telo_mver.index(args.read_check)
-            trc_val = trc_read_w_telo_all[idx]
-        except ValueError:
-            trc_val = ""
+    stats = {}
+    results = []
+    csv_path = f'{args.outputDir}/telolengths_all.csv'
+    with open(subset_path, "w") as subset_handle, open(csv_path, mode='a', newline='') as csv_file:
+        writer = csv.writer(csv_file)
+        tasks = scan_file(seq_loc, args.pattern, telo_phrase, min_cutoff, args.minSeqLength,
+                          subset_handle=subset_handle, only_read=args.read_check,
+                          threads=num_cores, stats=stats)
+        if pool is None:
+            finished = map(process_read, tasks)
+        else:
+            finished = pool.imap(process_read, tasks, chunksize=4)
+        for idx, telolen, flag in finished:
+            read_id, trc_val = stats["ids"][idx], stats["trc"][idx]
+            row = [file_name, telo_phrase, f"{trc_val:.3f}", read_id, telolen]
+            if not args.legacy:
+                row.append(flag)
+            writer.writerow(row)
+            results.append((read_id, trc_val, telolen, flag))
+            if len(results) % 200 == 0:
+                csv_file.flush()
 
-        with open(f'{args.outputDir}/telolengths_all.csv', mode='a', newline='') as file:
-                writer = csv.writer(file)
-                writer.writerow([file_name, telo_phrase, f"{trc_val:.3f}", readID,telolen])
-
-        bound_all_detected.append((file_name, telo_phrase, bound_res, trc_val))
-        
-        if args.plot:
-            plt.savefig(f"{args.outputDir}/plot_{telo_phrase}_{image_num}.png", format='png', dpi=300)
-            plt.close()
-
-        if args.rawcountpattern:
-            allrawcount = rawCountPattern(filepath=fasta_temp, read=read, pattern_telo=pattern, windowSize=args.windowSize, maxlengthtelo=args.maxlengthtelo,
-                                          slide=sliding_val, trimfirst=args.trimfirst, cut_length=telo_phrase, tail=tail, minSeqLength=args.minSeqLength, plot_raw=False)
-            if args.rawcountpattern:
-                allrawcount.to_csv(f"{args.outputDir}/rawcount_{telo_phrase}_{image_num}.csv")
-
-    # check all filtered reads, no specifying read
-    else:   
-        for idx, read in enumerate(read_ID_w_telo_mver):
-            tail = read_ID_w_telo_mver_tail.get(read, None)
-            #tprint("step 2 on:", read)
-
-            bound_res = bound_detect(filepath=fasta_temp, read=read, pattern_telo=pattern, windowSize=args.windowSize, tail=tail, cut_length=telo_phrase,
-                                    slide=sliding_val, trimfirst=args.trimfirst, plot_yes_no=args.plot, maxlengthtelo=args.maxlengthtelo,plotcp_range=args.rangecp)
-
-
-            readID, telolen = bound_res[0]
-            trc_val = trc_read_w_telo_all[idx]
-            with lock:
-                with open(f'{args.outputDir}/telolengths_all.csv', mode='a', newline='') as file:
-                    writer = csv.writer(file)
-                    writer.writerow([file_name, telo_phrase,f"{trc_val:.3f}", readID,telolen])
-
-            bound_all_detected.append((file_name, telo_phrase, bound_res,trc_val))
-            
-            if args.plot:
-                plt.savefig(f"{args.outputDir}/plot_{telo_phrase}_{image_num}.png", format='png', dpi=300)
-                plt.close()
-
-            if args.rawcountpattern:
-                allrawcount = rawCountPattern(filepath=fasta_temp, read=read, pattern_telo=pattern, windowSize=args.windowSize, maxlengthtelo=args.maxlengthtelo,
-                                            slide=sliding_val, trimfirst=args.trimfirst, cut_length=telo_phrase, tail=tail, minSeqLength=args.minSeqLength, plot_raw=False)
-                if args.rawcountpattern:
-                    allrawcount.to_csv(f"{args.outputDir}/rawcount_{telo_phrase}_{image_num}.csv")
-
-            image_num += 1
-
-    return bound_all_detected
+    tprint(f"Reads in file: {stats['reads']}; longer than {args.minSeqLength} bp: {stats['long_enough']}; "
+           f"with TRC > {min_cutoff}: {stats['telomere']}")
+    tprint(f"Temporary file with TRC more than {min_cutoff}:", subset_path)
+    if args.read_check and not results:
+        tprint(f"Read {args.read_check} was not found among the reads passing the TRC cutoff.")
+    return results
 
 def analysis_run(args):
     print("---- Topsicle run parameters ---")
@@ -161,8 +115,21 @@ def analysis_run(args):
 
     tprint("Starting Topsicle analysis")
 
-    manager = Manager()
-    bound_all_detected = manager.list()
+    # the telomere repeat has to be the C-rich strand, 5' to 3'
+    fixed_pattern, strand_status = c_rich_pattern(args.pattern)
+    if args.legacy:
+        tprint("Running with --legacy: estimates and output files are those of Topsicle v1.1.0.")
+        if strand_status == "converted":
+            tprint(f"WARNING: --pattern {args.pattern} is the G-rich strand. With --legacy it is used as given, "
+                   f"as in v1.1.0, and will find very few reads. Use {fixed_pattern} instead.")
+    elif strand_status == "converted":
+        tprint(f"NOTE: --pattern {args.pattern} is the G-rich strand. Topsicle searches the C-rich strand, "
+               f"so it will use the reverse complement: {fixed_pattern}")
+        args.pattern = fixed_pattern
+    if strand_status == "undetermined":
+        tprint(f"WARNING: --pattern {args.pattern} has as many G as C, so Topsicle cannot tell which strand it is. "
+               "It is used as given. If very few reads pass, try its reverse complement.")
+
     os.makedirs(args.outputDir, exist_ok=True)  #make sure we have output directory
 
     if args.threads is not None:
@@ -197,11 +164,15 @@ def analysis_run(args):
 
     with open(f'{args.outputDir}/telolengths_all.csv', mode='w', newline='') as file:
         writer = csv.writer(file)
-        writer.writerow(['file_number', 'phrase','trc', "readID", 'telo_length'])
+        header = ['file_number', 'phrase','trc', "readID", 'telo_length']
+        if not args.legacy:
+            header.append('flag')
+        writer.writerow(header)
     
-    bound_all_detected = []
-    phrase_to_telo = defaultdict(list)
+    phrase_to_telo = defaultdict(list)   # reads that count towards the median
     phrase_to_trc = defaultdict(list)
+    phrase_to_all = defaultdict(list)    # every read, flagged or not
+    phrase_to_flags = defaultdict(lambda: defaultdict(int))
 
     for telo_phrase in telo_phrases:
         if telo_phrase > len(args.pattern):
@@ -229,34 +200,56 @@ def analysis_run(args):
             filenames.append(args.inputDir)
 
         tprint("begin processing reads")
-        with Manager() as manager:
-            lock = manager.Lock()
-            with Pool(processes=num_cores) as pool: 
-                results = pool.starmap(process_file, [(args, seq_loc, telo_phrase, args.pattern,sliding_val,lock) for seq_loc in filenames])
+        worker_params = dict(
+            origin=pattern[0], comp=pattern[1], window_size=args.windowSize, slide=sliding_val,
+            trimfirst=args.trimfirst, maxlengthtelo=args.maxlengthtelo, plot=args.plot,
+            rangecp=args.rangecp, rawcount=args.rawcountpattern, output_dir=args.outputDir,
+            kmer_len=telo_phrase, legacy=args.legacy)
+        # the main process reads the file; the remaining cores find telomere boundaries
+        num_workers = max(1, num_cores - 1)
+        if num_cores > 1:
+            pool = Pool(processes=num_workers, initializer=init_worker, initargs=(worker_params,))
+        else:
+            pool = None
+            init_worker(worker_params)
+        try:
+            out_dir = os.path.abspath(args.outputDir) + os.sep
+            for seq_loc in sorted(filenames):
+                if os.path.isdir(args.inputDir):
+                    # an input folder may hold other files, or the output folder itself
+                    if os.path.abspath(seq_loc).startswith(out_dir):
+                        continue
+                    if sniff_format(seq_loc)[0] is None:
+                        tprint("skipping (empty, or not a FASTA/FASTQ file):", seq_loc)
+                        continue
+                tprint("processing file:", seq_loc)
+                for read_id, trc_val, telolen, flag in process_file(args, seq_loc, telo_phrase, sliding_val, pool, num_cores):
+                    phrase_to_all[telo_phrase].append(float(telolen))
+                    if args.legacy or flag == FLAG_OK:
+                        phrase_to_telo[telo_phrase].append(float(telolen))
+                        phrase_to_trc[telo_phrase].append(float(trc_val))
+                    if not args.legacy:
+                        phrase_to_flags[telo_phrase][flag] += 1
+        finally:
+            if pool is not None:
+                pool.close()
+                pool.join()
 
         tprint("finished processing all reads")
         print("---------------------")
 
-        for file_result in results:
-            for entry in file_result:
-                telophrase = entry[1]
-                telolen = float(entry[2][0][1])
-                trc_val = float(entry[3])
-                phrase_to_telo[telophrase].append(telolen)
-                phrase_to_trc[telophrase].append(trc_val)
-
     # Compute medians for each telo_phrase
-    telo_phrases_sorted = sorted(phrase_to_telo)
+    telo_phrases_sorted = sorted(phrase_to_all)
     telo_phrase_medians = []
     median_telolen_list = []
     median_trc_list=[]
 
-    if isinstance(args.cutoff, (list, tuple)):
-        inputtrc = args.cutoff[0]
-    else:
-        inputtrc = args.cutoff
+    inputtrc = args.cutoff
 
     for phrase in telo_phrases_sorted:
+        if not phrase_to_telo[phrase]:
+            tprint(f"k-mer: {phrase}, every read was flagged, so no median telomere length is reported. See the flag summary below.")
+            continue
         median_telo = np.median(phrase_to_telo[phrase])
         median_trc = np.median(phrase_to_trc[phrase])
         telo_phrase_medians.append(phrase)
@@ -272,7 +265,21 @@ def analysis_run(args):
                 phrase_to_trc[phrase], phrase_to_telo[phrase], 
                 inputtrc=inputtrc, median_trc=median_trc, save_path=plot_path)
             
-            #vertex_x, vertex_y, coeffs = fit_quadratic_and_find_vertex(phrase_to_trc[phrase], phrase_to_telo[phrase])
+            # Show the fit on the terminal, and say so when the turning point of the curve is
+            # not a levelling-off point (the recommendation below is then weak).
+            a_coef, b_coef = coeffs[0], coeffs[1]
+            min_trc = min(phrase_to_trc[phrase])
+            turning_point = -b_coef / (2 * a_coef) if a_coef != 0 else float("nan")
+            picture = trc_length_plot(phrase_to_trc[phrase], phrase_to_telo[phrase], coeffs, turning_point)
+            if picture:
+                tprint(f"k-mer: {phrase}, telomere length against TRC for {len(phrase_to_telo[phrase])} reads:")
+                tprint_block(picture)
+            if not (a_coef < 0):
+                tprint(f"WARNING: the turning point of the fitted curve (TRC {turning_point:.3f}) is its lowest point, "
+                       "not a levelling-off point. Treat the recommended cutoff with caution.")
+            elif not (min_trc <= turning_point <= max_trc):
+                tprint(f"WARNING: the turning point of the fitted curve (TRC {turning_point:.3f}) lies outside the TRC "
+                       f"range of the reads ({min_trc:.3f} to {max_trc:.3f}). Treat the recommended cutoff with caution.")
 
             if vertex_x > max_trc:
                 tprint(f"Asymptotic TRC {vertex_x:.3f} is greater than max TRC, which is not expected. See plot.")
@@ -290,6 +297,9 @@ def analysis_run(args):
                     tprint(f"Asymptotic TRC {vertex_x:.3f} is less than input cutoff {inputtrc:.3f}. Topsicle declares input TRC (={inputtrc}) as asymptotic TRC.")
                     vertex_x = inputtrc
             
+            if not (abs(vertex_x - turning_point) < 1e-9):
+                tprint(f"NOTE: the turning point (TRC {turning_point:.3f}) could not be used as it is, "
+                       f"so the recommended cutoff below is a fallback value ({vertex_x:.3f}).")
             tprint(f"asymptotic TRC, or recommended cutoff: {vertex_x:.3f}")
 
             # Get telomere lengths where TRC > vertex_x
@@ -306,9 +316,24 @@ def analysis_run(args):
             tprint("Not enough data points to recommend TRC cutoff.")
 
         
+    if not args.legacy:
+        # Summary of problem reads: one line per reason code, then the median with and without them
+        for phrase in telo_phrases_sorted:
+            flags = phrase_to_flags[phrase]
+            n_all, n_ok = len(phrase_to_all[phrase]), flags.get(FLAG_OK, 0)
+            lines = [f"Read flags, k-mer {phrase} (column 'flag' in telolengths_all.csv):",
+                     f"  {FLAG_OK:<13}{n_ok:>7}"]
+            for code, note in FLAG_NOTES.items():
+                lines.append(f"  {code:<13}{flags.get(code, 0):>7}   {note}")
+            if n_ok:
+                lines.append(f"  median telomere length: {np.median(phrase_to_telo[phrase]):.2f} bp from the {n_ok} unflagged reads")
+            if n_all:
+                lines.append(f"  median with flagged reads included: {np.median(phrase_to_all[phrase]):.2f} bp from all {n_all} reads")
+            tprint_block("\n".join(lines))
+
     return tprint("All telomere found, have a nice day.")
 
-version = "1.1.0"
+version = "2.0.0"
 Topsicle_output_prefix = "Topsicle"
 
 def main():
@@ -322,20 +347,33 @@ def main():
         sys.exit(0)
     parser.add_argument('--inputDir','-i', type=str,metavar="FILE/FOLDER", help='Required, Path to the input file or directory', required=True)
     parser.add_argument('--outputDir','-o', type=str,metavar="FOLDER", help='Required, Path to the output directory', required=True)
-    parser.add_argument('--pattern',metavar="CHAR", type=str, help="Required, Telomere repeat sequence (in 5' to 3' orientation). For e.g., in human use CCCTAA", required=True)
+    parser.add_argument('--pattern',metavar="CHAR", type=str, help="Required, Telomere repeat sequence, C-rich strand in 5' to 3' orientation. For e.g., in human use CCCTAA. A G-rich pattern (TTAGGG) is converted automatically", required=True)
     parser.add_argument('--minSeqLength',metavar="INT", type=int, help='Minimum length of a long read sequence that will be analyzed', default=9000)
     parser.add_argument('--rawcountpattern', action='store_true', help='Output raw count of the k-mer for each window')
     parser.add_argument('--telophrase', nargs='+', metavar="INT",type=int, help='Length of telomere k-mer to search. By default will use telomere k-mer length minus 2')
-    parser.add_argument('--cutoff',nargs='+',metavar="FLOAT", type=float, help='TRC statistics threshold', default=0.7)
+    parser.add_argument('--cutoff',metavar="FLOAT", type=float, help='TRC statistics threshold (one value)', default=0.7)
     parser.add_argument('--windowSize',metavar="INT", type=int, help='Sliding window size', default=100)
     parser.add_argument('--slide',metavar="INT", type=int, help='Window sliding step. Default is telomere k-mer length')
-    parser.add_argument('--trimfirst',metavar="INT", type=int, help='Length of intial number of base pairs to trim', default=100)
-    parser.add_argument('--maxlengthtelo',metavar="INT", type=int, help='Longest possible length of telomere for any given read', default=20000)
+    parser.add_argument('--trimfirst',metavar="INT", type=int, help='Number of bases to skip at the telomere end of each read when locating the boundary (adapter or low-quality bases). The skipped bases still count towards the telomere length, and the TRC statistic is computed on the untrimmed read', default=100)
+    parser.add_argument('--maxlengthtelo',metavar="INT", type=int, help='How far into each read to look for the boundary, counted from the telomere end. A telomere longer than this cannot be measured (the read is flagged no_boundary). It does not remove reads or interstitial repeats', default=20000)
     parser.add_argument('--plot', action='store_true', help='Optional, generate plot showing for each telomere read the abundance across the sequencing reead and the changepoint')
     parser.add_argument('--rangecp',metavar="INT", type=int, help='Optional, set range of changepoint plot for visualization, default is maxlengthtelo')
     parser.add_argument('--read_check',metavar="STR", type=str, help='Optional, get telomere of a specific read')
-    parser.add_argument('--override','-ov', action='store_true', help='Override telolengths_all.csv file but keep subset fastq')
+    parser.add_argument('--override','-ov', action='store_true', help='Overwrite an existing telolengths_all.csv in the output folder (the subset file of telomere reads is rewritten on every run)')
+    parser.add_argument('--legacy', action='store_true', help='Reproduce the estimates and output files of Topsicle v1.1.0')
     parser.add_argument('--threads','-t',metavar="INT", type=int, help='Number of CPU cores to use (by default, all available cores)', default=None)
+
+    # --cutoff takes one value: say so clearly if several numbers follow it
+    if '--cutoff' in sys.argv:
+        after = sys.argv[sys.argv.index('--cutoff') + 1:]
+        given = []
+        for item in after:
+            if item.startswith('-') and not item[1:2].isdigit() and item[1:2] != '.':
+                break
+            given.append(item)
+        if len(given) > 1:
+            parser.error(f"--cutoff takes one value, but {len(given)} were given ({' '.join(given)}). "
+                         "Run Topsicle once per cutoff.")
 
     args = parser.parse_args()
     tprint.logfile = get_log_path(args)

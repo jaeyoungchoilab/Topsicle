@@ -16,7 +16,10 @@ from Bio import SeqIO
 from Bio.SeqIO.QualityIO import FastqGeneralIterator
 
 # algo packages 
-import ruptures as rpt
+try:
+    import ruptures as rpt  # only used by the legacy bound_detect(); the main pipeline uses fastcore.py
+except ImportError:
+    rpt = None
 import re
 
 # logging 
@@ -30,7 +33,7 @@ import matplotlib.pyplot as plt
 colors = sns.color_palette("colorblind",n_colors=30)
 sns.set_style("whitegrid", {'grid.color': 'grey', 'grid.linestyle': '--'})
 
-version = "1.1.0"
+version = "2.0.0"
 
 # check file type before processing 
 def check_file_type(filepath):
