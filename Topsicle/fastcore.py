@@ -227,7 +227,8 @@ def window_counts(s, kmers, window_size, slide, legacy=False):
         np.cumsum(hit, out=csum[1:])
         counts[row] = csum[starts + (wlen - k + 1)] - csum[starts]
 
-    counts[counts == 0] = 1
+    if legacy:  # v1.1.0 recorded a k-mer with no hit in a window as one hit
+        counts[counts == 0] = 1
     return starts, counts
 
 
