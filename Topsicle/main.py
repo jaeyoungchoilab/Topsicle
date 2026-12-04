@@ -27,6 +27,7 @@ import csv
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 # import our package here 
 from Topsicle.allsteps import *
+from Topsicle.fastcore import sniff_format, scan_file, process_read, init_worker
 
 def get_log_path(args):
     # Use outputDir if available, else current directory
@@ -49,109 +50,50 @@ def vprint(*args, **kwargs):
     if verbose:
         print(*args, **kwargs)
 
-def process_file(args, seq_loc, telo_phrase, pattern,sliding_val,lock):
+def process_file(args, seq_loc, telo_phrase, sliding_val, pool, num_cores):
+    """Analyze one FASTA/FASTQ file in a single pass.
+
+    The main process reads the file and computes the TRC statistic for every read;
+    reads that pass are written to the subset file and handed to the worker pool,
+    which finds the telomere-subtelomere boundary. Results come back in file order.
+    """
     tprint("subsetting raw dataset based on TRC cutoff")
     base_name = os.path.basename(seq_loc)
     file_name = os.path.splitext(base_name)[0]
     min_cutoff = min(args.cutoff) if isinstance(args.cutoff, (list, tuple)) else args.cutoff
-    read_w_telo_mver = patternTRC_count(filepath=seq_loc, no_bp=1000, read_length=args.minSeqLength, telopattern=args.pattern, cutoff=min_cutoff, kmer=telo_phrase)
-    
-    read_ID_w_telo_mver = [item[0] for item in read_w_telo_mver]
-    trc_read_w_telo_all = [item[3] for item in read_w_telo_mver]
-    read_ID_w_telo_mver_tail = {item[0]: item[2] for item in read_w_telo_mver}
 
-    # get reads that potentially have telomere
-    fasta_temp = os.path.join(args.outputDir, f"{file_name}_trc_over_{min_cutoff}.fasta")
-    if os.path.exists(fasta_temp):
-        tprint(f"Temporary fasta file already exists: {fasta_temp}. Using existing file.")
-    else:
-        if seq_loc.endswith(".gz"):
-            open_func = lambda f: gzip.open(f, "rt", encoding="utf-8")
-            seq_format = "fastq" if seq_loc.endswith(".fastq.gz") or seq_loc.endswith(".fq.gz") else "fasta"
-        else:
-            open_func = lambda f: open(f, "rt")
-            seq_format = "fastq" if seq_loc.endswith(".fastq") or seq_loc.endswith(".fq") else "fasta"
+    seq_format, _ = sniff_format(seq_loc)
+    subset_ext = "fastq" if seq_format == "fastq" else "fasta"
+    subset_path = os.path.join(args.outputDir, f"{file_name}_trc_over_{min_cutoff}.{subset_ext}")
 
-        # Decide output format and extension
-        if seq_format == "fastq":
-            out_format = "fastq"
-            fasta_temp = os.path.join(args.outputDir, f"{file_name}_trc_over_{min_cutoff}.fastq")
-        else:
-            out_format = "fasta"
-            fasta_temp = os.path.join(args.outputDir, f"{file_name}_trc_over_{min_cutoff}.fasta")
-
-        with open_func(seq_loc) as in_handle, open(fasta_temp, "w") as out_handle:
-            for record in SeqIO.parse(in_handle, seq_format):
-                if record.id in read_ID_w_telo_mver:
-                    SeqIO.write(record, out_handle, out_format)
-        tprint(f"Temporary fasta file with TRC more than {min_cutoff}:", fasta_temp)
-
-    bound_all_detected = []
-    image_num = 1
-    # in case wanting to check a specific read only 
     if args.read_check:
         tprint("checking specific read:", args.read_check)
-        tail = read_ID_w_telo_mver_tail.get(args.read_check, None)
-        tprint("step 2 on:", args.read_check)
-        bound_res = bound_detect(filepath=fasta_temp, read=args.read_check, pattern_telo=pattern, windowSize=args.windowSize, tail=tail, cut_length=telo_phrase,
-                                 slide=sliding_val, trimfirst=args.trimfirst, plot_yes_no=args.plot, maxlengthtelo=args.maxlengthtelo,plotcp_range=args.rangecp)
-        
-        readID, telolen = bound_res[0]
 
-        try:
-            idx = read_ID_w_telo_mver.index(args.read_check)
-            trc_val = trc_read_w_telo_all[idx]
-        except ValueError:
-            trc_val = ""
+    stats = {}
+    results = []
+    csv_path = f'{args.outputDir}/telolengths_all.csv'
+    with open(subset_path, "w") as subset_handle, open(csv_path, mode='a', newline='') as csv_file:
+        writer = csv.writer(csv_file)
+        tasks = scan_file(seq_loc, args.pattern, telo_phrase, min_cutoff, args.minSeqLength,
+                          subset_handle=subset_handle, only_read=args.read_check,
+                          threads=num_cores, stats=stats)
+        if pool is None:
+            finished = map(process_read, tasks)
+        else:
+            finished = pool.imap(process_read, tasks, chunksize=4)
+        for idx, telolen in finished:
+            read_id, trc_val = stats["ids"][idx], stats["trc"][idx]
+            writer.writerow([file_name, telo_phrase, f"{trc_val:.3f}", read_id, telolen])
+            results.append((read_id, trc_val, telolen))
+            if len(results) % 200 == 0:
+                csv_file.flush()
 
-        with open(f'{args.outputDir}/telolengths_all.csv', mode='a', newline='') as file:
-                writer = csv.writer(file)
-                writer.writerow([file_name, telo_phrase, f"{trc_val:.3f}", readID,telolen])
-
-        bound_all_detected.append((file_name, telo_phrase, bound_res, trc_val))
-        
-        if args.plot:
-            plt.savefig(f"{args.outputDir}/plot_{telo_phrase}_{image_num}.png", format='png', dpi=300)
-            plt.close()
-
-        if args.rawcountpattern:
-            allrawcount = rawCountPattern(filepath=fasta_temp, read=read, pattern_telo=pattern, windowSize=args.windowSize, maxlengthtelo=args.maxlengthtelo,
-                                          slide=sliding_val, trimfirst=args.trimfirst, cut_length=telo_phrase, tail=tail, minSeqLength=args.minSeqLength, plot_raw=False)
-            if args.rawcountpattern:
-                allrawcount.to_csv(f"{args.outputDir}/rawcount_{telo_phrase}_{image_num}.csv")
-
-    # check all filtered reads, no specifying read
-    else:   
-        for idx, read in enumerate(read_ID_w_telo_mver):
-            tail = read_ID_w_telo_mver_tail.get(read, None)
-            #tprint("step 2 on:", read)
-
-            bound_res = bound_detect(filepath=fasta_temp, read=read, pattern_telo=pattern, windowSize=args.windowSize, tail=tail, cut_length=telo_phrase,
-                                    slide=sliding_val, trimfirst=args.trimfirst, plot_yes_no=args.plot, maxlengthtelo=args.maxlengthtelo,plotcp_range=args.rangecp)
-
-
-            readID, telolen = bound_res[0]
-            trc_val = trc_read_w_telo_all[idx]
-            with lock:
-                with open(f'{args.outputDir}/telolengths_all.csv', mode='a', newline='') as file:
-                    writer = csv.writer(file)
-                    writer.writerow([file_name, telo_phrase,f"{trc_val:.3f}", readID,telolen])
-
-            bound_all_detected.append((file_name, telo_phrase, bound_res,trc_val))
-            
-            if args.plot:
-                plt.savefig(f"{args.outputDir}/plot_{telo_phrase}_{image_num}.png", format='png', dpi=300)
-                plt.close()
-
-            if args.rawcountpattern:
-                allrawcount = rawCountPattern(filepath=fasta_temp, read=read, pattern_telo=pattern, windowSize=args.windowSize, maxlengthtelo=args.maxlengthtelo,
-                                            slide=sliding_val, trimfirst=args.trimfirst, cut_length=telo_phrase, tail=tail, minSeqLength=args.minSeqLength, plot_raw=False)
-                if args.rawcountpattern:
-                    allrawcount.to_csv(f"{args.outputDir}/rawcount_{telo_phrase}_{image_num}.csv")
-
-            image_num += 1
-
-    return bound_all_detected
+    tprint(f"Reads in file: {stats['reads']}; longer than {args.minSeqLength} bp: {stats['long_enough']}; "
+           f"with TRC > {min_cutoff}: {stats['telomere']}")
+    tprint(f"Temporary file with TRC more than {min_cutoff}:", subset_path)
+    if args.read_check and not results:
+        tprint(f"Read {args.read_check} was not found among the reads passing the TRC cutoff.")
+    return results
 
 def analysis_run(args):
     print("---- Topsicle run parameters ---")
@@ -161,8 +103,6 @@ def analysis_run(args):
 
     tprint("Starting Topsicle analysis")
 
-    manager = Manager()
-    bound_all_detected = manager.list()
     os.makedirs(args.outputDir, exist_ok=True)  #make sure we have output directory
 
     if args.threads is not None:
@@ -199,7 +139,6 @@ def analysis_run(args):
         writer = csv.writer(file)
         writer.writerow(['file_number', 'phrase','trc', "readID", 'telo_length'])
     
-    bound_all_detected = []
     phrase_to_telo = defaultdict(list)
     phrase_to_trc = defaultdict(list)
 
@@ -229,21 +168,31 @@ def analysis_run(args):
             filenames.append(args.inputDir)
 
         tprint("begin processing reads")
-        with Manager() as manager:
-            lock = manager.Lock()
-            with Pool(processes=num_cores) as pool: 
-                results = pool.starmap(process_file, [(args, seq_loc, telo_phrase, args.pattern,sliding_val,lock) for seq_loc in filenames])
+        worker_params = dict(
+            origin=pattern[0], comp=pattern[1], window_size=args.windowSize, slide=sliding_val,
+            trimfirst=args.trimfirst, maxlengthtelo=args.maxlengthtelo, plot=args.plot,
+            rangecp=args.rangecp, rawcount=args.rawcountpattern, output_dir=args.outputDir,
+            kmer_len=telo_phrase)
+        # the main process reads the file; the remaining cores find telomere boundaries
+        num_workers = max(1, num_cores - 1)
+        if num_cores > 1:
+            pool = Pool(processes=num_workers, initializer=init_worker, initargs=(worker_params,))
+        else:
+            pool = None
+            init_worker(worker_params)
+        try:
+            for seq_loc in sorted(filenames):
+                tprint("processing file:", seq_loc)
+                for read_id, trc_val, telolen in process_file(args, seq_loc, telo_phrase, sliding_val, pool, num_cores):
+                    phrase_to_telo[telo_phrase].append(float(telolen))
+                    phrase_to_trc[telo_phrase].append(float(trc_val))
+        finally:
+            if pool is not None:
+                pool.close()
+                pool.join()
 
         tprint("finished processing all reads")
         print("---------------------")
-
-        for file_result in results:
-            for entry in file_result:
-                telophrase = entry[1]
-                telolen = float(entry[2][0][1])
-                trc_val = float(entry[3])
-                phrase_to_telo[telophrase].append(telolen)
-                phrase_to_trc[telophrase].append(trc_val)
 
     # Compute medians for each telo_phrase
     telo_phrases_sorted = sorted(phrase_to_telo)

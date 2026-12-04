@@ -16,7 +16,10 @@ from Bio import SeqIO
 from Bio.SeqIO.QualityIO import FastqGeneralIterator
 
 # algo packages 
-import ruptures as rpt
+try:
+    import ruptures as rpt  # only used by the legacy bound_detect(); the main pipeline uses fastcore.py
+except ImportError:
+    rpt = None
 import re
 
 # logging 
