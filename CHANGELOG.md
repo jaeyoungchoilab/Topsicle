@@ -9,8 +9,9 @@ Speed, and fixes from a line-by-line check of the code against the published met
 - The input is read once. v1.1.0 re-read the subset file for every telomere read, which made
   run time grow with the square of the number of telomere reads.
 - `--threads` now helps on a single input file.
-- Test runs: 30 s to about 3 s on a simulated whole-genome file (20,000 reads); 197 s to about 3 s on
-  1,734 HG002 PacBio HiFi telomere reads.
+- Test runs on 2 cores: 197 s to 3.0 s on 1,734 HG002 PacBio HiFi telomere reads; 74 s to 2.4 s
+  on 681 HG002 ONT telomere reads; 32 s to 3.6 s on a simulated whole-genome file of 20,000
+  reads. The table is in the README.
 
 ### Changes to the estimate (not applied with `--legacy`)
 - **Boundary reported at the window centre.** v1.1.0 reported the window start, which made
