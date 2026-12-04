@@ -267,6 +267,27 @@ def single_changepoint(y, jump=5, min_size=2):
     return max(gains)[1]
 
 
+# Read flags (not used with --legacy). A flagged read keeps its row in the output, but its
+# length is left out of the median because the reported boundary cannot be trusted.
+FLAG_OK = "ok"
+FLAG_NO_BOUNDARY = "no_boundary"      # no clear drop in repeat density at the reported boundary
+FLAG_NOTES = {
+    FLAG_NO_BOUNDARY: "no clear drop in repeat density at the boundary",
+}
+NO_BOUNDARY_RATIO = 0.5   # flag when density after the boundary is more than this share of density before it
+
+
+def read_flag(y, cp, slide, window_size):
+    """Reason code for a read, from its repeat-density profile y and boundary index cp."""
+    if cp is None or cp <= 0 or cp >= len(y):
+        return FLAG_NO_BOUNDARY
+    before = float(np.mean(y[:cp]))
+    after = float(np.mean(y[cp:]))
+    if before <= 0 or after > NO_BOUNDARY_RATIO * before:
+        return FLAG_NO_BOUNDARY
+    return FLAG_OK
+
+
 def telomere_profile(seq, tail, origin, comp, window_size, slide, trimfirst, maxlengthtelo,
                      legacy=False):
     """Window positions (bp from the telomere end of the read) and per-k-mer counts."""
@@ -302,7 +323,8 @@ def telomere_length(seq, tail, origin, comp, window_size, slide, trimfirst, maxl
         if point <= maxlen and point != 0:
             boundary = point
     if return_profile:
-        return boundary, x, y, starts, counts, kmers, maxlen, cp
+        flag = "" if legacy else read_flag(y, cp, slide, window_size)
+        return boundary, x, y, starts, counts, kmers, maxlen, cp, flag
     return boundary
 
 
@@ -321,10 +343,13 @@ def init_worker(params):
 
 
 def process_read(task):
-    """task = (index, read_id, sequence, tail). Returns (index, telomere_length)."""
+    """task = (index, read_id, sequence, tail). Returns (index, telomere_length, flag).
+
+    flag is a reason code (see FLAG_NOTES), or an empty string with --legacy.
+    """
     idx, read_id, seq, tail = task
     p = _PARAMS
-    boundary, x, y, starts, counts, kmers, maxlen, cp = telomere_length(
+    boundary, x, y, starts, counts, kmers, maxlen, cp, flag = telomere_length(
         seq, tail, p["origin"], p["comp"], p["window_size"], p["slide"],
         p["trimfirst"], p["maxlengthtelo"], return_profile=True, legacy=p.get("legacy", False))
 
@@ -356,7 +381,7 @@ def process_read(task):
         })
         table.to_csv(f"{p['output_dir']}/rawcount_{p['kmer_len']}_{image_num}.csv")
 
-    return idx, boundary
+    return idx, boundary, flag
 
 
 # --------------------------------------------------------------------------------------

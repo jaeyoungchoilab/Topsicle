@@ -27,7 +27,8 @@ import csv
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 # import our package here 
 from Topsicle.allsteps import *
-from Topsicle.fastcore import sniff_format, scan_file, process_read, init_worker, c_rich_pattern
+from Topsicle.fastcore import (sniff_format, scan_file, process_read, init_worker, c_rich_pattern,
+                               FLAG_OK, FLAG_NOTES)
 from Topsicle.textplot import trc_length_plot
 
 def get_log_path(args):
@@ -89,10 +90,13 @@ def process_file(args, seq_loc, telo_phrase, sliding_val, pool, num_cores):
             finished = map(process_read, tasks)
         else:
             finished = pool.imap(process_read, tasks, chunksize=4)
-        for idx, telolen in finished:
+        for idx, telolen, flag in finished:
             read_id, trc_val = stats["ids"][idx], stats["trc"][idx]
-            writer.writerow([file_name, telo_phrase, f"{trc_val:.3f}", read_id, telolen])
-            results.append((read_id, trc_val, telolen))
+            row = [file_name, telo_phrase, f"{trc_val:.3f}", read_id, telolen]
+            if not args.legacy:
+                row.append(flag)
+            writer.writerow(row)
+            results.append((read_id, trc_val, telolen, flag))
             if len(results) % 200 == 0:
                 csv_file.flush()
 
@@ -160,10 +164,15 @@ def analysis_run(args):
 
     with open(f'{args.outputDir}/telolengths_all.csv', mode='w', newline='') as file:
         writer = csv.writer(file)
-        writer.writerow(['file_number', 'phrase','trc', "readID", 'telo_length'])
+        header = ['file_number', 'phrase','trc', "readID", 'telo_length']
+        if not args.legacy:
+            header.append('flag')
+        writer.writerow(header)
     
-    phrase_to_telo = defaultdict(list)
+    phrase_to_telo = defaultdict(list)   # reads that count towards the median
     phrase_to_trc = defaultdict(list)
+    phrase_to_all = defaultdict(list)    # every read, flagged or not
+    phrase_to_flags = defaultdict(lambda: defaultdict(int))
 
     for telo_phrase in telo_phrases:
         if telo_phrase > len(args.pattern):
@@ -214,9 +223,13 @@ def analysis_run(args):
                         tprint("skipping (not a FASTA/FASTQ file):", seq_loc)
                         continue
                 tprint("processing file:", seq_loc)
-                for read_id, trc_val, telolen in process_file(args, seq_loc, telo_phrase, sliding_val, pool, num_cores):
-                    phrase_to_telo[telo_phrase].append(float(telolen))
-                    phrase_to_trc[telo_phrase].append(float(trc_val))
+                for read_id, trc_val, telolen, flag in process_file(args, seq_loc, telo_phrase, sliding_val, pool, num_cores):
+                    phrase_to_all[telo_phrase].append(float(telolen))
+                    if args.legacy or flag == FLAG_OK:
+                        phrase_to_telo[telo_phrase].append(float(telolen))
+                        phrase_to_trc[telo_phrase].append(float(trc_val))
+                    if not args.legacy:
+                        phrase_to_flags[telo_phrase][flag] += 1
         finally:
             if pool is not None:
                 pool.close()
@@ -226,7 +239,7 @@ def analysis_run(args):
         print("---------------------")
 
     # Compute medians for each telo_phrase
-    telo_phrases_sorted = sorted(phrase_to_telo)
+    telo_phrases_sorted = sorted(phrase_to_all)
     telo_phrase_medians = []
     median_telolen_list = []
     median_trc_list=[]
@@ -234,6 +247,9 @@ def analysis_run(args):
     inputtrc = args.cutoff
 
     for phrase in telo_phrases_sorted:
+        if not phrase_to_telo[phrase]:
+            tprint(f"k-mer: {phrase}, every read was flagged, so no median telomere length is reported. See the flag summary below.")
+            continue
         median_telo = np.median(phrase_to_telo[phrase])
         median_trc = np.median(phrase_to_trc[phrase])
         telo_phrase_medians.append(phrase)
@@ -300,6 +316,21 @@ def analysis_run(args):
             tprint("Not enough data points to recommend TRC cutoff.")
 
         
+    if not args.legacy:
+        # Summary of problem reads: one line per reason code, then the median with and without them
+        for phrase in telo_phrases_sorted:
+            flags = phrase_to_flags[phrase]
+            n_all, n_ok = len(phrase_to_all[phrase]), flags.get(FLAG_OK, 0)
+            lines = [f"Read flags, k-mer {phrase} (column 'flag' in telolengths_all.csv):",
+                     f"  {FLAG_OK:<13}{n_ok:>7}"]
+            for code, note in FLAG_NOTES.items():
+                lines.append(f"  {code:<13}{flags.get(code, 0):>7}   {note}")
+            if n_ok:
+                lines.append(f"  median telomere length: {np.median(phrase_to_telo[phrase]):.2f} bp from the {n_ok} unflagged reads")
+            if n_all:
+                lines.append(f"  median with flagged reads included: {np.median(phrase_to_all[phrase]):.2f} bp from all {n_all} reads")
+            tprint_block("\n".join(lines))
+
     return tprint("All telomere found, have a nice day.")
 
 version = "1.1.0"
