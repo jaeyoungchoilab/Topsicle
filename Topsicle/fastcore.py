@@ -195,10 +195,11 @@ def trc_call(seq, origin, comp, ratio_perfect_hit, cutoff, no_bp=1000):
 # --------------------------------------------------------------------------------------
 # step 2: where does the telomere stop?
 # --------------------------------------------------------------------------------------
-def window_counts(s, kmers, window_size, slide):
-    """Per-window, per-k-mer hit counts (zero replaced by 1, as in v1.1.0).
+def window_counts(s, kmers, window_size, slide, legacy=False):
+    """Per-window, per-k-mer hit counts.
 
     s: upper-case sequence, already trimmed.
+    legacy: count exactly as v1.1.0 did (see the notes at the top of this file).
     Returns (starts, counts) where counts has shape (len(kmers), len(starts)).
     """
     n = len(s)
@@ -264,7 +265,8 @@ def single_changepoint(y, jump=5, min_size=2):
     return max(gains)[1]
 
 
-def telomere_profile(seq, tail, origin, comp, window_size, slide, trimfirst, maxlengthtelo):
+def telomere_profile(seq, tail, origin, comp, window_size, slide, trimfirst, maxlengthtelo,
+                     legacy=False):
     """Window positions (bp from the telomere end of the read) and per-k-mer counts."""
     maxlen = min(maxlengthtelo, len(seq))
     if tail == "forward":
@@ -273,18 +275,19 @@ def telomere_profile(seq, tail, origin, comp, window_size, slide, trimfirst, max
     else:
         s = seq[::-1][trimfirst:maxlen].upper()
         kmers = comp
-    starts, counts = window_counts(s, kmers, window_size, slide)
+    starts, counts = window_counts(s, kmers, window_size, slide, legacy=legacy)
     return starts, counts, kmers, maxlen
 
 
 def telomere_length(seq, tail, origin, comp, window_size, slide, trimfirst, maxlengthtelo,
-                    return_profile=False):
+                    return_profile=False, legacy=False):
     """Telomere length (bp) of one telomere read; 0 when no boundary can be placed.
 
-    Same result as allsteps.bound_detect for a read whose telomere end ('tail') is known.
+    With legacy=True the result is the same as allsteps.bound_detect (v1.1.0) for a read
+    whose telomere end ('tail') is known.
     """
     starts, counts, kmers, maxlen = telomere_profile(
-        seq, tail, origin, comp, window_size, slide, trimfirst, maxlengthtelo)
+        seq, tail, origin, comp, window_size, slide, trimfirst, maxlengthtelo, legacy=legacy)
     x = starts + trimfirst
     y = counts.sum(axis=0) / len(kmers)
     cp = single_changepoint(y) if starts.size else None
@@ -318,7 +321,7 @@ def process_read(task):
     p = _PARAMS
     boundary, x, y, starts, counts, kmers, maxlen, cp = telomere_length(
         seq, tail, p["origin"], p["comp"], p["window_size"], p["slide"],
-        p["trimfirst"], p["maxlengthtelo"], return_profile=True)
+        p["trimfirst"], p["maxlengthtelo"], return_profile=True, legacy=p.get("legacy", False))
 
     image_num = idx + 1
     if p.get("plot") and cp is not None:

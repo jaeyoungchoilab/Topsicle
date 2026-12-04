@@ -113,11 +113,16 @@ def analysis_run(args):
 
     # the telomere repeat has to be the C-rich strand, 5' to 3'
     fixed_pattern, strand_status = c_rich_pattern(args.pattern)
-    if strand_status == "converted":
+    if args.legacy:
+        tprint("Running with --legacy: estimates and output files are those of Topsicle v1.1.0.")
+        if strand_status == "converted":
+            tprint(f"WARNING: --pattern {args.pattern} is the G-rich strand. With --legacy it is used as given, "
+                   f"as in v1.1.0, and will find very few reads. Use {fixed_pattern} instead.")
+    elif strand_status == "converted":
         tprint(f"NOTE: --pattern {args.pattern} is the G-rich strand. Topsicle searches the C-rich strand, "
                f"so it will use the reverse complement: {fixed_pattern}")
         args.pattern = fixed_pattern
-    elif strand_status == "undetermined":
+    if strand_status == "undetermined":
         tprint(f"WARNING: --pattern {args.pattern} has as many G as C, so Topsicle cannot tell which strand it is. "
                "It is used as given. If very few reads pass, try its reverse complement.")
 
@@ -190,7 +195,7 @@ def analysis_run(args):
             origin=pattern[0], comp=pattern[1], window_size=args.windowSize, slide=sliding_val,
             trimfirst=args.trimfirst, maxlengthtelo=args.maxlengthtelo, plot=args.plot,
             rangecp=args.rangecp, rawcount=args.rawcountpattern, output_dir=args.outputDir,
-            kmer_len=telo_phrase)
+            kmer_len=telo_phrase, legacy=args.legacy)
         # the main process reads the file; the remaining cores find telomere boundaries
         num_workers = max(1, num_cores - 1)
         if num_cores > 1:
@@ -324,6 +329,7 @@ def main():
     parser.add_argument('--rangecp',metavar="INT", type=int, help='Optional, set range of changepoint plot for visualization, default is maxlengthtelo')
     parser.add_argument('--read_check',metavar="STR", type=str, help='Optional, get telomere of a specific read')
     parser.add_argument('--override','-ov', action='store_true', help='Override telolengths_all.csv file but keep subset fastq')
+    parser.add_argument('--legacy', action='store_true', help='Reproduce the estimates and output files of Topsicle v1.1.0')
     parser.add_argument('--threads','-t',metavar="INT", type=int, help='Number of CPU cores to use (by default, all available cores)', default=None)
 
     # --cutoff takes one value: say so clearly if several numbers follow it
