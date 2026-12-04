@@ -220,7 +220,7 @@ def analysis_run(args):
                     if os.path.abspath(seq_loc).startswith(out_dir):
                         continue
                     if sniff_format(seq_loc)[0] is None:
-                        tprint("skipping (not a FASTA/FASTQ file):", seq_loc)
+                        tprint("skipping (empty, or not a FASTA/FASTQ file):", seq_loc)
                         continue
                 tprint("processing file:", seq_loc)
                 for read_id, trc_val, telolen, flag in process_file(args, seq_loc, telo_phrase, sliding_val, pool, num_cores):
