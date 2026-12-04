@@ -1,0 +1,19 @@
+Metadata-Version: 2.1
+Name: Topsicle
+Version: 2.0.0
+Summary: Telomere boundary identification in long read sequencing - Topsicle
+Home-page: https://github.com/jaeyoungchoilab/Topsicle
+Author: Dr. Jae Young Choi and Linh Nguyen
+Author-email: jaeyoung.choi@ku.edu and nguyen.linh.1010@ku.edu
+Requires-Python: >=3.9
+License-File: LICENSE
+Requires-Dist: biopython>=1.75
+Requires-Dist: matplotlib>=3.3.4
+Requires-Dist: numpy>=1.22.4
+Requires-Dist: pandas>=2.2.0
+Requires-Dist: seaborn>=0.11.2
+Provides-Extra: fast
+Requires-Dist: rapidgzip; extra == "fast"
+Provides-Extra: test
+Requires-Dist: cython>=0.29.21; extra == "test"
+Requires-Dist: ruptures==1.1.9; extra == "test"

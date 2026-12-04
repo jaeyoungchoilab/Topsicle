@@ -1,0 +1,12 @@
+biopython>=1.75
+matplotlib>=3.3.4
+numpy>=1.22.4
+pandas>=2.2.0
+seaborn>=0.11.2
+
+[fast]
+rapidgzip
+
+[test]
+cython>=0.29.21
+ruptures==1.1.9

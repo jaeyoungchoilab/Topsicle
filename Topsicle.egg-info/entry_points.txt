@@ -1,0 +1,2 @@
+[console_scripts]
+topsicle = Topsicle.main:main
