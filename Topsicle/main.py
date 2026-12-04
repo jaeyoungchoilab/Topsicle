@@ -333,7 +333,7 @@ def analysis_run(args):
 
     return tprint("All telomere found, have a nice day.")
 
-version = "1.1.0"
+version = "2.0.0"
 Topsicle_output_prefix = "Topsicle"
 
 def main():
