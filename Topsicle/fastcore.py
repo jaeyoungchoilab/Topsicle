@@ -271,10 +271,14 @@ def single_changepoint(y, jump=5, min_size=2):
 # length is left out of the median because the reported boundary cannot be trusted.
 FLAG_OK = "ok"
 FLAG_NO_BOUNDARY = "no_boundary"      # no clear drop in repeat density at the reported boundary
+FLAG_INTERNAL_GAP = "internal_gap"    # long repeat-free stretch inside the reported telomere
 FLAG_NOTES = {
     FLAG_NO_BOUNDARY: "no clear drop in repeat density at the boundary",
+    FLAG_INTERNAL_GAP: "long stretch with almost no repeats inside the telomere",
 }
 NO_BOUNDARY_RATIO = 0.5   # flag when density after the boundary is more than this share of density before it
+GAP_DENSITY = 0.10        # a window is "almost repeat-free" below this share of the telomere-side density
+GAP_MIN_BP = 500          # flag when almost repeat-free windows cover at least this many bases in a row
 
 
 def read_flag(y, cp, slide, window_size):
@@ -285,6 +289,14 @@ def read_flag(y, cp, slide, window_size):
     after = float(np.mean(y[cp:]))
     if before <= 0 or after > NO_BOUNDARY_RATIO * before:
         return FLAG_NO_BOUNDARY
+    low = np.asarray(y[:cp]) < GAP_DENSITY * before
+    longest = run = 0
+    for is_low in low.tolist():
+        run = run + 1 if is_low else 0
+        if run > longest:
+            longest = run
+    if longest and (longest - 1) * slide + window_size >= GAP_MIN_BP:
+        return FLAG_INTERNAL_GAP
     return FLAG_OK
 
 

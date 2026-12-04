@@ -355,7 +355,7 @@ def main():
     parser.add_argument('--windowSize',metavar="INT", type=int, help='Sliding window size', default=100)
     parser.add_argument('--slide',metavar="INT", type=int, help='Window sliding step. Default is telomere k-mer length')
     parser.add_argument('--trimfirst',metavar="INT", type=int, help='Length of intial number of base pairs to trim', default=100)
-    parser.add_argument('--maxlengthtelo',metavar="INT", type=int, help='Longest possible length of telomere for any given read', default=20000)
+    parser.add_argument('--maxlengthtelo',metavar="INT", type=int, help='How far into each read to look for the boundary, counted from the telomere end. A telomere longer than this cannot be measured (the read is flagged no_boundary). It does not remove reads or interstitial repeats', default=20000)
     parser.add_argument('--plot', action='store_true', help='Optional, generate plot showing for each telomere read the abundance across the sequencing reead and the changepoint')
     parser.add_argument('--rangecp',metavar="INT", type=int, help='Optional, set range of changepoint plot for visualization, default is maxlengthtelo')
     parser.add_argument('--read_check',metavar="STR", type=str, help='Optional, get telomere of a specific read')

@@ -178,6 +178,11 @@ def test_read_flags():
         assert flag_of(telo(rng.randint(9500, 15000))) == new.FLAG_NO_BOUNDARY
         # telomere longer than the analysed stretch
         assert flag_of(telo(25000) + rand(8000)) == new.FLAG_NO_BOUNDARY
+        # telomere, 2 kb of subtelomere, then a large interstitial repeat block
+        assert flag_of(telo(3000) + rand(2000) + telo(3000) + rand(8000)) == new.FLAG_INTERNAL_GAP
+        # a short interstitial block does not move the boundary, so the read is fine
+        seq = telo(3000) + rand(2000) + telo(600) + rand(9000)
+        assert flag_of(seq) == new.FLAG_OK
     # legacy mode has no flags
     seq = telo(3000) + rand(12000)
     assert new.telomere_length(seq, "forward", origin, comp, 100, 7, 100, 20000, return_profile=True, legacy=True)[-1] == ""
