@@ -144,6 +144,24 @@ def test_reads_match_v110():
                 assert raw_old["pattern"].tolist() == kmers * starts.size
 
 
+def test_default_mode_is_centred():
+    """Simulated reads with a known telomere length: the default mode should not be biased,
+    and the legacy mode should show the known offset of about half a window."""
+    rng = random.Random(3)
+    for pattern, k in (("CCCTAAA", 5), ("CCCTAA", 4)):
+        origin, comp = new.telomere_kmers(pattern, k)
+        err_new, err_old = [], []
+        for _ in range(60):
+            true_len = rng.randint(1000, 7000)
+            telo = mutate((pattern * (true_len // len(pattern) + 2))[:true_len], 0.05, rng)
+            seq = telo + "".join(rng.choice("ACGT") for _ in range(15000 - len(telo)))
+            args = (seq, "forward", origin, comp, 100, len(pattern), 100, 20000)
+            err_new.append(new.telomere_length(*args) - len(telo))
+            err_old.append(new.telomere_length(*args, legacy=True) - len(telo))
+        assert abs(np.median(err_new)) <= 15, (pattern, np.median(err_new))
+        assert -65 <= np.median(err_old) <= -35, (pattern, np.median(err_old))
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
