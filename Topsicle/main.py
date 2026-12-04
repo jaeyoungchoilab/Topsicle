@@ -60,7 +60,7 @@ def process_file(args, seq_loc, telo_phrase, sliding_val, pool, num_cores):
     tprint("subsetting raw dataset based on TRC cutoff")
     base_name = os.path.basename(seq_loc)
     file_name = os.path.splitext(base_name)[0]
-    min_cutoff = min(args.cutoff) if isinstance(args.cutoff, (list, tuple)) else args.cutoff
+    min_cutoff = args.cutoff
 
     seq_format, _ = sniff_format(seq_loc)
     subset_ext = "fastq" if seq_format == "fastq" else "fasta"
@@ -218,10 +218,7 @@ def analysis_run(args):
     median_telolen_list = []
     median_trc_list=[]
 
-    if isinstance(args.cutoff, (list, tuple)):
-        inputtrc = args.cutoff[0]
-    else:
-        inputtrc = args.cutoff
+    inputtrc = args.cutoff
 
     for phrase in telo_phrases_sorted:
         median_telo = np.median(phrase_to_telo[phrase])
@@ -293,7 +290,7 @@ def main():
     parser.add_argument('--minSeqLength',metavar="INT", type=int, help='Minimum length of a long read sequence that will be analyzed', default=9000)
     parser.add_argument('--rawcountpattern', action='store_true', help='Output raw count of the k-mer for each window')
     parser.add_argument('--telophrase', nargs='+', metavar="INT",type=int, help='Length of telomere k-mer to search. By default will use telomere k-mer length minus 2')
-    parser.add_argument('--cutoff',nargs='+',metavar="FLOAT", type=float, help='TRC statistics threshold', default=0.7)
+    parser.add_argument('--cutoff',metavar="FLOAT", type=float, help='TRC statistics threshold (one value)', default=0.7)
     parser.add_argument('--windowSize',metavar="INT", type=int, help='Sliding window size', default=100)
     parser.add_argument('--slide',metavar="INT", type=int, help='Window sliding step. Default is telomere k-mer length')
     parser.add_argument('--trimfirst',metavar="INT", type=int, help='Length of intial number of base pairs to trim', default=100)
@@ -303,6 +300,18 @@ def main():
     parser.add_argument('--read_check',metavar="STR", type=str, help='Optional, get telomere of a specific read')
     parser.add_argument('--override','-ov', action='store_true', help='Override telolengths_all.csv file but keep subset fastq')
     parser.add_argument('--threads','-t',metavar="INT", type=int, help='Number of CPU cores to use (by default, all available cores)', default=None)
+
+    # --cutoff takes one value: say so clearly if several numbers follow it
+    if '--cutoff' in sys.argv:
+        after = sys.argv[sys.argv.index('--cutoff') + 1:]
+        given = []
+        for item in after:
+            if item.startswith('-') and not item[1:2].isdigit() and item[1:2] != '.':
+                break
+            given.append(item)
+        if len(given) > 1:
+            parser.error(f"--cutoff takes one value, but {len(given)} were given ({' '.join(given)}). "
+                         "Run Topsicle once per cutoff.")
 
     args = parser.parse_args()
     tprint.logfile = get_log_path(args)
