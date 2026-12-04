@@ -55,6 +55,7 @@ Speed, and fixes from a line-by-line check of the code against the published met
   versions need 3.9). Tested with Python 3.9, 3.11, 3.12 and 3.13.
 
 ### Documentation
+- New tutorial, `docs/tutorial.md`: a complete run on the example reads, with each output explained.
 - `--trimfirst`, `--maxlengthtelo` and `--override` are described as they behave.
 
 ## 1.1.0

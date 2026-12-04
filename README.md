@@ -73,6 +73,8 @@ topsicle --help
 
 ## 2. Running Topsicle 
 
+New to Topsicle? The [tutorial](docs/tutorial.md) walks through a complete run on the example reads in this repository and explains each output.
+
 ### 2.1.1: Quick example of running Topsicle
 
 General example:
