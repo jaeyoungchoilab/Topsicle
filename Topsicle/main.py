@@ -27,7 +27,7 @@ import csv
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 # import our package here 
 from Topsicle.allsteps import *
-from Topsicle.fastcore import sniff_format, scan_file, process_read, init_worker
+from Topsicle.fastcore import sniff_format, scan_file, process_read, init_worker, c_rich_pattern
 
 def get_log_path(args):
     # Use outputDir if available, else current directory
@@ -102,6 +102,16 @@ def analysis_run(args):
     print("---------------------")
 
     tprint("Starting Topsicle analysis")
+
+    # the telomere repeat has to be the C-rich strand, 5' to 3'
+    fixed_pattern, strand_status = c_rich_pattern(args.pattern)
+    if strand_status == "converted":
+        tprint(f"NOTE: --pattern {args.pattern} is the G-rich strand. Topsicle searches the C-rich strand, "
+               f"so it will use the reverse complement: {fixed_pattern}")
+        args.pattern = fixed_pattern
+    elif strand_status == "undetermined":
+        tprint(f"WARNING: --pattern {args.pattern} has as many G as C, so Topsicle cannot tell which strand it is. "
+               "It is used as given. If very few reads pass, try its reverse complement.")
 
     os.makedirs(args.outputDir, exist_ok=True)  #make sure we have output directory
 
@@ -279,7 +289,7 @@ def main():
         sys.exit(0)
     parser.add_argument('--inputDir','-i', type=str,metavar="FILE/FOLDER", help='Required, Path to the input file or directory', required=True)
     parser.add_argument('--outputDir','-o', type=str,metavar="FOLDER", help='Required, Path to the output directory', required=True)
-    parser.add_argument('--pattern',metavar="CHAR", type=str, help="Required, Telomere repeat sequence (in 5' to 3' orientation). For e.g., in human use CCCTAA", required=True)
+    parser.add_argument('--pattern',metavar="CHAR", type=str, help="Required, Telomere repeat sequence, C-rich strand in 5' to 3' orientation. For e.g., in human use CCCTAA. A G-rich pattern (TTAGGG) is converted automatically", required=True)
     parser.add_argument('--minSeqLength',metavar="INT", type=int, help='Minimum length of a long read sequence that will be analyzed', default=9000)
     parser.add_argument('--rawcountpattern', action='store_true', help='Output raw count of the k-mer for each window')
     parser.add_argument('--telophrase', nargs='+', metavar="INT",type=int, help='Length of telomere k-mer to search. By default will use telomere k-mer length minus 2')

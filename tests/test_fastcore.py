@@ -46,6 +46,18 @@ def test_kmers():
             assert tuple(new.telomere_kmers(pattern, k)) == tuple(old.patterns_to_search(pattern, k))
 
 
+def test_pattern_strand():
+    assert new.c_rich_pattern("CCCTAA") == ("CCCTAA", "ok")
+    assert new.c_rich_pattern("TTAGGG") == ("CCCTAA", "converted")
+    assert new.c_rich_pattern("tttaggg") == ("CCCTAAA", "converted")
+    assert new.c_rich_pattern("AAACCCT") == ("AAACCCT", "ok")
+    assert new.c_rich_pattern("AAACCG") == ("AAACCG", "ok")
+    assert new.c_rich_pattern("CGGTTT") == ("AAACCG", "converted")
+    assert new.c_rich_pattern("ACGT")[1] == "undetermined"
+    # the converted pattern gives the same k-mers as the C-rich pattern written by hand
+    assert new.telomere_kmers(new.c_rich_pattern("TTAGGG")[0], 4) == new.telomere_kmers("CCCTAA", 4)
+
+
 def test_changepoint_matches_ruptures():
     rng = np.random.default_rng(7)
     checked = 0
