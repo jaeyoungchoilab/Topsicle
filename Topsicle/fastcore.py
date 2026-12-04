@@ -41,6 +41,24 @@ def telomere_kmers(pattern, k):
     return origin, comp
 
 
+def c_rich_pattern(pattern):
+    """Return (pattern to use, status) so that the C-rich strand is searched.
+
+    Topsicle looks for the C-rich telomere strand at the start of a read (and its
+    complement at the end), so --pattern has to be the C-rich strand written 5' to 3'
+    (CCCTAA for human, CCCTAAA for Arabidopsis; any rotation is fine).
+    status: 'ok', 'converted' (G-rich input was reverse-complemented) or
+    'undetermined' (as many G as C, so the strand cannot be told).
+    """
+    p = pattern.upper()
+    g, c = p.count("G"), p.count("C")
+    if g > c:
+        return p.translate(_COMPLEMENT)[::-1], "converted"
+    if g == c:
+        return p, "undetermined"
+    return p, "ok"
+
+
 def _self_overlapping(kmer):
     """True if two copies of the k-mer can overlap (e.g. AAA, ACAC)."""
     return any(kmer[:i] == kmer[-i:] for i in range(1, len(kmer)))
