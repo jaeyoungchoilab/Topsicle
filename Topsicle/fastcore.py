@@ -290,7 +290,9 @@ def telomere_length(seq, tail, origin, comp, window_size, slide, trimfirst, maxl
     """
     starts, counts, kmers, maxlen = telomere_profile(
         seq, tail, origin, comp, window_size, slide, trimfirst, maxlengthtelo, legacy=legacy)
-    x = starts + trimfirst
+    # v1.1.0 reported the start of the window at the drop, which is about half a window
+    # short of the true boundary; the window centre is reported now
+    x = starts + trimfirst + (0 if legacy else window_size // 2)
     y = counts.sum(axis=0) / len(kmers)
     # v1.1.0 only tested every 5th window as a possible boundary (ruptures default)
     cp = single_changepoint(y, jump=5 if legacy else 1) if starts.size else None
