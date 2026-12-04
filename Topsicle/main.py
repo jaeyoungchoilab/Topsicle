@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 # import our package here 
 from Topsicle.allsteps import *
 from Topsicle.fastcore import sniff_format, scan_file, process_read, init_worker, c_rich_pattern
+from Topsicle.textplot import trc_length_plot
 
 def get_log_path(args):
     # Use outputDir if available, else current directory
@@ -44,6 +45,13 @@ def tprint(*args, **kwargs):
     if hasattr(tprint, "logfile"):
         with open(tprint.logfile, "a") as f:
             f.write(line + "\n")
+
+def tprint_block(text):
+    """Print a multi-line block as it is (no time stamps) and copy it to the log file."""
+    print(text)
+    if hasattr(tprint, "logfile"):
+        with open(tprint.logfile, "a") as f:
+            f.write(text + "\n")
 
 verbose = False
 def vprint(*args, **kwargs):
@@ -236,7 +244,21 @@ def analysis_run(args):
                 phrase_to_trc[phrase], phrase_to_telo[phrase], 
                 inputtrc=inputtrc, median_trc=median_trc, save_path=plot_path)
             
-            #vertex_x, vertex_y, coeffs = fit_quadratic_and_find_vertex(phrase_to_trc[phrase], phrase_to_telo[phrase])
+            # Show the fit on the terminal, and say so when the turning point of the curve is
+            # not a levelling-off point (the recommendation below is then weak).
+            a_coef, b_coef = coeffs[0], coeffs[1]
+            min_trc = min(phrase_to_trc[phrase])
+            turning_point = -b_coef / (2 * a_coef) if a_coef != 0 else float("nan")
+            picture = trc_length_plot(phrase_to_trc[phrase], phrase_to_telo[phrase], coeffs, turning_point)
+            if picture:
+                tprint(f"k-mer: {phrase}, telomere length against TRC for {len(phrase_to_telo[phrase])} reads:")
+                tprint_block(picture)
+            if not (a_coef < 0):
+                tprint(f"WARNING: the turning point of the fitted curve (TRC {turning_point:.3f}) is its lowest point, "
+                       "not a levelling-off point. Treat the recommended cutoff with caution.")
+            elif not (min_trc <= turning_point <= max_trc):
+                tprint(f"WARNING: the turning point of the fitted curve (TRC {turning_point:.3f}) lies outside the TRC "
+                       f"range of the reads ({min_trc:.3f} to {max_trc:.3f}). Treat the recommended cutoff with caution.")
 
             if vertex_x > max_trc:
                 tprint(f"Asymptotic TRC {vertex_x:.3f} is greater than max TRC, which is not expected. See plot.")
@@ -254,6 +276,9 @@ def analysis_run(args):
                     tprint(f"Asymptotic TRC {vertex_x:.3f} is less than input cutoff {inputtrc:.3f}. Topsicle declares input TRC (={inputtrc}) as asymptotic TRC.")
                     vertex_x = inputtrc
             
+            if not (abs(vertex_x - turning_point) < 1e-9):
+                tprint(f"NOTE: the turning point (TRC {turning_point:.3f}) could not be used as it is, "
+                       f"so the recommended cutoff below is a fallback value ({vertex_x:.3f}).")
             tprint(f"asymptotic TRC, or recommended cutoff: {vertex_x:.3f}")
 
             # Get telomere lengths where TRC > vertex_x
