@@ -100,25 +100,6 @@ Topsicle will output:
 
 ### 2.1.2: Detailed explanation of running Topsicle
 
-Detailed example run:
-```bash
-topsicle \
-  --inputDir $input_dir \
-  --outputDir $output_dir \
-  --pattern $telo_pattern \
-  --minSeqLength 9000 \
-  --telophrase 4 \
-  --cutoff 0.4 \
-  --windowSize 100 \
-  --slide 6 \
-  --trimfirst 200 \
-  --maxlengthtelo 20000 \
-  --plot \
-  --rawcountpattern \
-  --threads 20 \
-  --override
-```
-
 Explanation of each parameter (run topsicle --help):
 
 | Flag                | Type      | Description                                                                                       |
