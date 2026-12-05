@@ -95,8 +95,8 @@ topsicle \
 [Topsicle_demo](Topsicle_demo) contains *A. thaliana* Col-0 reads from chromosome 1R reference genome (TAIR10, GCF_000001735.4). 
 
 Topsicle will output: 
-- a .csv file (telolength_all.csv) with the telomere lengths of each input reads passing the filtering parameters.
-- a quadratic fit plot to predict optimal TRC (Telomere Repeat Count statisitcs, which reflects how confident Topsicle is in identifying whether a read was sequenced from the telomere) threshold and corresponding telomere length.
+- a .csv file (telolengths_all.csv) with the telomere lengths of each input reads passing the filtering parameters.
+- a quadratic fit plot to predict optimal TRC (Telomere Repeat Count statistics, which reflects how confident Topsicle is in identifying whether a read was sequenced from the telomere) threshold and corresponding telomere length.
 
 ### 2.1.2: Detailed explanation of running Topsicle
 
@@ -135,7 +135,7 @@ Explanation of each parameter (run topsicle --help):
 | --slide                      | INT       | Window sliding step. Default is telomere k-mer length (default: None)                           |
 | --trimfirst                  | INT       | Number of bases to skip at the telomere end of each read when locating the boundary, for adapter or low-quality bases (default: 100). The skipped bases still count towards the telomere length, and the TRC statistic is computed on the untrimmed read |
 | --maxlengthtelo              | INT       | How far into each read to look for the boundary, counted from the telomere end (default: 20000). A telomere longer than this cannot be measured and the read is flagged `no_boundary`. It does not remove reads or interstitial repeats |
-| --plot                       |           | Optional, generate plot showing for each telomere read the abundance across the sequencing reead and the change point (default: False)                         |
+| --plot                       |           | Optional, generate plot showing for each telomere read the abundance across the sequencing read and the change point (default: False)                         |
 | --rangecp                    | INT       | Optional, set range of changepoint plot for visualization, default is maxlengthtelo (default: None)         |
 | --read_check                 | STR       | Optional, get telomere of a specific read (default: None)                                                   |
 | --override, -ov              |           | Overwrite an existing telolengths_all.csv in the output folder (default: False). The subset file of telomere reads is rewritten on every run |
@@ -234,11 +234,9 @@ python3 $TOPSICLE_PATH/overview_plot.py \
 
 1. We have a telomere pattern that we want to identify length (for example, the telomere pattern of Arabidopsis thaliana Col-0 strand is "CCCTAAA"). Since the initial telomere pattern has 7 base pairs (7-bp) and long read sequence methods (Oxford Nanopore Technologies, PacBio HiFi,...) can have  sequencing errors, identifying a k-mer (a subset) of that 7-bp pattern will be less specific than finding the whole 7-bp. Topsicle generates k-mers (or phrases, or subsets) of that pattern, by default, 5-bp from a 7-bp (--telophrase). Let's call them "k-mer patterns" and perform analysis on them. 
 
-The user can provide the most abundant pattern from tools such as Tandem Repeats Finder, tidk, or by checking reads that align to the chromosome ends of the reference genome, which are likely to have telomere. Topsicle can also recognize the k-mer pattern by itself, by using the flag --recfindingpattern, see [Optional visualization step](#22-plotting-and-visualization-optional). Also see [3.0. Telomere pattern tips](#30-telomere-pattern-tips).
+The user can provide the most abundant pattern from tools such as Tandem Repeats Finder, tidk, or by checking reads that align to the chromosome ends of the reference genome, which are likely to have telomere. Topsicle can also recognize the k-mer pattern by itself, by using the flag --recfindingpattern, see [Optional visualization step](#22-plotting-and-visualization-of-raw-data-optional). Also see [3.0. Telomere pattern tips](#30-telomere-pattern).
 
-User can provide multiple telomere patterns by using the pipe ("|"), such as "AAACCCG|AAACCG", but this feature is not fully tested in this version yet. 
-
-2. [Optional visualization step](#22-plotting-and-visualization-optional): This step provides an initial visual analysis of the input sequences.
+2. [Optional visualization step](#22-plotting-and-visualization-of-raw-data-optional): This step provides an initial visual analysis of the input sequences.
 
 This optional step is used to see if the input reads contain the telomere repeat. It will return plots with the location of the telomere pattern found in that read. A heatmap can also be generated for observation of tandem repeats that we can expect to have in the dataset. By default, it will return a description plot of positions of k-mer patterns for a read, and in addition, using -recfindingpattern option will generate a heatmap (k-mer profile) and let us know which k-mer from the telomere pattern is abundant and what errors are commonly found within this read. Along with the heatmap, the parameter -rawcount will extract the count of each k-mer and its match in case we want to know exactly how many matches are at each position. 
 
@@ -252,7 +250,7 @@ It is advised to run this supplemental function prior to running the main functi
 
 5. Optional step 3: If we want to know what kmer-bp pattern is most found within a window (kmer has to smaller than initial length of telomere pattern), we use the flag --rawcountpattern to return a .csv file with position of window start, pattern, and number of pattern found in that window. 
 
-7. See [2.1.3 Explanation of output](#213-explanation-of-output) for output explanations
+6. See [2.1.3 Explanation of output](#213-explanation-of-output) for output explanations
 
 ## 3. Troubleshooting
 
@@ -303,7 +301,7 @@ Sometimes, input can be missing or in the wrong format, and the code will not ha
 This issue usually appears when running whole genome analysis but using fewer than 6 cores in 24 hours for testing files that are more than 20GB and/or more than 1 million reads (observations based on testing trials on KU HPC)
 1. It is recommended to have more resources allocated - maybe more cores, more time, or both. From version 2.0.0 Topsicle reads each file once and uses all `--threads` on it, so splitting a large file into parts is no longer needed.
 2. Using a conservative TRC cutoff (for example, TRC > 0.7) can help reduce the number of reads that Topsicle has to analyze.
-3. If the analysis keeps cancelling after several attempts, please keep in mind that even though Topsicle returns some results in the telolength_all.csv file, it might not look through and contain results from every read with telomere and their length. However, this file should provide some information. We also recommend submitting an issue request on GitHub if this keeps happening.
+3. If the analysis keeps cancelling after several attempts, please keep in mind that even though Topsicle returns some results in the telolengths_all.csv file, it might not look through and contain results from every read with telomere and their length. However, this file should provide some information. We also recommend submitting an issue request on GitHub if this keeps happening.
 
 **Note:** It will echo **"All telomere found, have a nice day."** when Topsicle checked all reads in the dataset. It is highly recommended to have a log file and look for this line when running Topsicle on a big dataset.
 
