@@ -161,11 +161,10 @@ Each v2.0.0 time includes about 2 seconds of start-up. In version 1.1.0 the run 
 ### 2.1.3 Explanation of output
 Topsicle will output a .csv file containing the read ID and telomere length of all reads in the --inputDir that passed filtering.
 
-#### Quick summary
 Main outputs of interest.
-- [$telolengths_all.csv](Topsicle_demo/telolengths_all.csv): Output file with file number, IDs of reads in that file, and telomere length.
+- [$telolengths_all.csv](Topsicle_demo/telolengths_all.csv): One line per telomere read: input file, k-mer length, TRC, read ID, telomere length and a flag (`ok`, `no_boundary` or `internal_gap`). Flagged reads stay in the file but are left out of the median.
 - [$output.fastq](Topsicle_demo/result_justone/Col-0-6909_GWHBDNP00000001.1_nano_right.fastq_trc_over_0.7.fastq): Reads that passed TRC threshold.
-- [$log file](Topsicle_demo/result_justone/topsicle_run.log): Prints input parameter values and output logs.
+- [$log file](Topsicle_demo/log_topsicle_demo.log): Input parameter values, the median telomere length, the recommended (asymptotic) TRC cutoff and a summary of the read flags. The line "**All telomere found, have a nice day**" means that Topsicle went through every read.
 - [$quadratic fit plot](Topsicle_demo/quadfit_5mer_CCCTAAA.png): Quadratic plot of Telomere Repeat Count values (x-axis) and telomere length (y-axis). Red line shows the line of best fit using a quadratic model and green dot is where change in telomere length estimates is lowest.
 
 Additional optional outputs based on flags: 
@@ -176,33 +175,7 @@ The red line indicate the estimated telomere-subtelomere boundary point.
 
 - [$read.csv](Topsicle_demo/result_justone/rawcount_4_1.csv): Raw count output used for calculating the sliding window and mean telomere repeat count (flag **--rawcountpattern**)
 
-#### Detailed summary
-Example output: [$telolengths_all.csv](Topsicle_demo/telolengths_all.csv) 
-
-Main output of Topsicle and updates in real time while Topsicle is running. 
-- file_number: Name of the input file(s) in the directory.
-- phrase: The phase of the k-mer used for searching. By default, if the telomere pattern is 6-bp long, Topsicle will find 4-mer patterns (phrase = 4).
-- trc: Telomere repeat count value of that read. This statistics is used for determining reads sequenced from the telomere (see the publication). 
-- readID: ID of read.
-- telo_length: Estimated telomere length of read.
-- flag: Whether the estimate for this read can be trusted. Flagged reads stay in the file but are left out of the median.
-  - `ok`: the read counts towards the median.
-  - `no_boundary`: there is no clear drop in telomere repeat density at the reported boundary (the density after it is still more than half of the density before it). This happens when the read is telomere from end to end, or when the telomere is longer than `--maxlengthtelo`. The reported length of such a read is not meaningful.
-  - `internal_gap`: the reported telomere contains a stretch of 500 bp or more with almost no telomere repeats (less than 10% of the repeat density of the rest). This is what an interstitial telomere repeat block lying after the true boundary looks like, in which case the reported length is too long. A stretch of sequencing errors inside a true telomere looks the same, so some flagged reads are in fact fine.
-
-At the end of the run the log lists the number of reads with each flag, and the median telomere length with and without the flagged reads.
-
-Additional log file: [$output.log](Topsicle_demo/log_topsicle_demo.log)
-- Information about resources used (number of cores, time, location of output)
-- Real-time update
-- Hard-choice TRC cutoff and median of telomere length if using this cutoff (the line containing `median telomere length is`)
-- Asymptotic TRC cutoff (the line starting `asymptotic TRC, or recommended cutoff`) and corresponding median telomere length (the line after it). The asymptotic TRC is recommended if a hard-choice TRC cutoff can not be initially determined. 
-- A small text plot of telomere length against TRC, with the fitted curve (`*`) and its turning point (`^`). The asymptotic TRC cutoff is the turning point of this curve. Topsicle prints a warning when the turning point is the lowest point of the curve or lies outside the TRC range of the reads, because the recommended cutoff is then not reliable.
-- Summary of read flags (see above)
-
-If there is no line with "**All telomere found, have a nice day**" then Topsicle did not examine all possible reads in the raw data. The user can rerun the process or pick up the previous run by analyzing the smaller dataset containing reads that potentially have telomeres, named in the log line starting `Temporary file with TRC more than`. 
-
-It is recommended to provide more resources and have a strict TRC cutoff value as well (any TRC > 0.7 will be strict). Also see section [3. Troubleshooting](#3-troubleshooting). 
+The [tutorial](docs/tutorial.md) explains every column, the read flags and the summary at the end of the run on the example reads ([step 3](docs/tutorial.md#3-read-the-main-output-file) and [step 4](docs/tutorial.md#4-read-the-summary-at-the-end-of-the-run)).
 
 ### 2.2: Plotting and visualization of raw data (Optional)
 Plot telomere k-mer matches in the sequencing read and a heatmap counting the different phases of the telomere k-mer. We recommend to use as input data the reads that have passed the filters from Topsicle and used for estimating the telomere length.

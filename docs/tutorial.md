@@ -112,8 +112,8 @@ Col-0-6909_GWHBDNP00000001.1_nano_right.fastq,5,0.784,ERR11436636.184435,1739,ok
 The `flag` column has three possible values:
 
 - `ok`: the read counts towards the median.
-- `no_boundary`: Topsicle found no clear drop in telomere repeats. The read may be telomere from end to end, or its telomere may be longer than `--maxlengthtelo`. The length reported for such a read is not meaningful.
-- `internal_gap`: the telomere contains a stretch of 500 bp or more with almost no telomere repeats. This can mean that a second block of telomere-like repeats lies beyond the true boundary, which makes the reported length too long. It can also be a stretch of sequencing errors inside a real telomere.
+- `no_boundary`: Topsicle found no clear drop in telomere repeats (the repeat density after the reported boundary is still more than half of the density before it). The read may be telomere from end to end, or its telomere may be longer than `--maxlengthtelo`. The length reported for such a read is not meaningful.
+- `internal_gap`: the telomere contains a stretch of 500 bp or more with almost no telomere repeats (less than 10% of the repeat density of the rest). This can mean that a second block of telomere-like repeats lies beyond the true boundary, which makes the reported length too long. It can also be a stretch of sequencing errors inside a real telomere.
 
 Flagged reads stay in the file, but they are left out of the median.
 
