@@ -212,7 +212,16 @@ Adding `--rawcountpattern` also writes the count of every k-mer in every window 
 
 ## 6. Choose settings for your own species
 
-**`--pattern`: the telomere repeat.** Give the C-rich strand, 5' to 3': `CCCTAA` for human and other vertebrates, `CCCTAAA` for most plants. Any rotation works (`AAACCCT` is the same as `CCCTAAA`). If you give the G-rich strand (`TTAGGG`), Topsicle converts it and says so in the log.
+**`--pattern`: the telomere repeat.** Give the C-rich strand, 5' to 3': `CCCTAA` for human and other vertebrates, `CCCTAAA` for most plants. Any rotation works (`AAACCCT` is the same as `CCCTAAA`). If you give the G-rich strand (`TTAGGG`), Topsicle converts it and says so in the log (with `--legacy` the pattern is used as given).
+
+With `--pattern CCCTAA`, Topsicle treats a read as a telomere read when it looks like one of these two, written 5' to 3':
+
+```
+5' CCCTAACCCTAACCCTAACCCTAA...NNNNNNNNNNNNNNNN 3'   telomere at the start of the read, then subtelomere
+5' NNNNNNNNNNNNNNNN...TTAGGGTTAGGGTTAGGGTTAGGG 3'   subtelomere, then telomere at the end of the read
+```
+
+The second read is the same kind of molecule sequenced from the other strand. A read with the repeats the other way round (`TTAGGG` at its start, or `CCCTAA` at its end) is not counted.
 
 **`--telophrase`: the k-mer length.** Topsicle searches for all k-mers of the repeat, not for the whole repeat, so that a sequencing error does not hide a repeat. The default is the repeat length minus 2. Shorter k-mers tolerate more sequencing errors.
 

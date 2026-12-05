@@ -208,35 +208,7 @@ It is advised to run this supplemental function prior to running the main functi
 
 ## 3. Troubleshooting
 
-See [Common problems](docs/tutorial.md#9-common-problems) in the tutorial. If Topsicle finds few or no telomere reads, check the telomere pattern first (below). For anything else, please open an issue on GitHub.
-
-### 3.0. Telomere pattern
-
-Telomere repeat sequence that will be searched in the long read data need to be:
-
-1) 5' to 3' orientation
-2) The telomere C-strand sequence
-3) Assumes the subtelomere is in the 3' end
-
-For example if input telomere pattern for -pattern parameter is **AACCCT** (i.e. mammalian telomere sequence) it assumes the following telomere sequence structure
-
-5' AACCCTAACCCTAACCCTAACCCTAACCCTAACCCTNNNNNNNNNNNNNNNNNNNNNNNNN 3' (subtelomere)
-
-and
-
-3' (subtelomere)
-NNNNNNNNNNNNNNNNNNNNNAGGGTTAGGGTTAGGGTTAGGGTTAGGGTTAGGGTTAGGG  5'
-
-Here are example telomere sequences that were used as input sequence in our published study:
-
-- Human: CCCTAA 
-- A. thaliana: AAACCCT
-- Mimulus verbenaceus: AAACCG 
-
-From version 2.0.0, if the G-rich strand is given instead (for example TTAGGG), Topsicle converts it to the C-rich strand and says so in the log. With `--legacy` the pattern is used as given.
-
-We highly recommend the user to generate [heatmap profile](#22-plotting-and-visualization-of-raw-data-optional) and check the input telomere sequence.
-
+See [Common problems](docs/tutorial.md#9-common-problems) in the tutorial. If Topsicle finds few or no telomere reads, check the telomere pattern first: [which strand and orientation to give](docs/tutorial.md#6-choose-settings-for-your-own-species). For anything else, please open an issue on GitHub.
 
 ## 4. Versions and reproducing published results
 
