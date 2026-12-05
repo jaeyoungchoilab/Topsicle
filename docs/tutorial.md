@@ -256,7 +256,7 @@ topsicle \
 
 The lower cutoff and shorter k-mer keep 27 reads instead of 17.
 
-If you are not sure which repeat your species has, the heatmap described in the README section [Plotting and visualization of raw data](../README.md#22-plotting-and-visualization-of-raw-data-optional) shows which repeats are present in your reads.
+If you are not sure which repeat your species has, tools such as Tandem Repeats Finder or tidk report the most abundant repeats, and reads that align to the chromosome ends of a reference genome are likely to carry it. The heatmap described in the README section [Plotting and visualization of raw data](../README.md#22-plotting-and-visualization-of-raw-data-optional) shows which repeats are present in your reads.
 
 ## 7. Use case A: raw whole-genome reads, no reference genome
 

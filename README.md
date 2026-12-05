@@ -75,6 +75,8 @@ topsicle --help
 
 New to Topsicle? The [tutorial](docs/tutorial.md) walks through a complete run on the example reads in this repository and explains each output.
 
+Topsicle works in two steps. It first finds the telomere reads: reads whose first or last 1,000 bp are rich in k-mers of the telomere repeat (the TRC statistic, `--cutoff`). In each of those reads it then slides a window along the read and places the telomere-subtelomere boundary where the repeat count drops. The method is explained in the [tutorial](docs/tutorial.md#2-run-topsicle-on-the-example-reads) and in the [paper](https://genomebiology.biomedcentral.com/articles/10.1186/s13059-025-03783-4).
+
 ### 2.1.1: Quick example of running Topsicle
 
 General example:
@@ -183,28 +185,6 @@ python3 $TOPSICLE_PATH/overview_plot.py \
 <img src="Topsicle_demo/result_justone/heatmap_1.png" width="450">
 
 
-
-### 2.3: Topsicle workflow 
-
-1. We have a telomere pattern that we want to identify length (for example, the telomere pattern of Arabidopsis thaliana Col-0 strand is "CCCTAAA"). Since the initial telomere pattern has 7 base pairs (7-bp) and long read sequence methods (Oxford Nanopore Technologies, PacBio HiFi,...) can have  sequencing errors, identifying a k-mer (a subset) of that 7-bp pattern will be less specific than finding the whole 7-bp. Topsicle generates k-mers (or phrases, or subsets) of that pattern, by default, 5-bp from a 7-bp (--telophrase). Let's call them "k-mer patterns" and perform analysis on them. 
-
-The user can provide the most abundant pattern from tools such as Tandem Repeats Finder, tidk, or by checking reads that align to the chromosome ends of the reference genome, which are likely to have telomere. Topsicle can also recognize the k-mer pattern by itself, by using the flag --recfindingpattern, see [Optional visualization step](#22-plotting-and-visualization-of-raw-data-optional). Also see [3.0. Telomere pattern tips](#30-telomere-pattern).
-
-2. [Optional visualization step](#22-plotting-and-visualization-of-raw-data-optional): This step provides an initial visual analysis of the input sequences.
-
-This optional step is used to see if the input reads contain the telomere repeat. It will return plots with the location of the telomere pattern found in that read. A heatmap can also be generated for observation of tandem repeats that we can expect to have in the dataset. By default, it will return a description plot of positions of k-mer patterns for a read, and in addition, using -recfindingpattern option will generate a heatmap (k-mer profile) and let us know which k-mer from the telomere pattern is abundant and what errors are commonly found within this read. Along with the heatmap, the parameter -rawcount will extract the count of each k-mer and its match in case we want to know exactly how many matches are at each position. 
-
-It is advised to run this supplemental function prior to running the main function to have an overview of observations of species and their reads before finding the telomere length.  
-
-**Executing Topsicle**
-
-3. Step 1. TRC filtering: If read is sequenced from the telomere, the first 1000bp of that read should contain telomere repeat k-mers. The count of this initial telomere repeat k-mers (i.e., TRC statistics) will be used for filtering candidate telomere sequencing reads. Reads with a threshold TRC value (--cutoff) will be analyzed for downstream. In case a threshold can't be determined, Topsicle can calculate an automatic threshold using the asymptotic method (see manuscript for details) and calculate the telomere length.
-
-4. Step 2. Telomere length calculation: After identifying potential read that has telomere, Topsicle finds how long is that telomere by sliding (--slide) through window (--windowSize) and measuring the mean of number of patterns found within that window, and returning the boundary point between telomere and non-telomere regions based on changepoint algorithm.
-
-5. Optional step 3: If we want to know what kmer-bp pattern is most found within a window (kmer has to smaller than initial length of telomere pattern), we use the flag --rawcountpattern to return a .csv file with position of window start, pattern, and number of pattern found in that window. 
-
-6. See [2.1.3 Explanation of output](#213-explanation-of-output) for output explanations
 
 ## 3. Troubleshooting
 
