@@ -15,8 +15,7 @@ Speed, and fixes from a line-by-line check of the code against the published met
 
 ### Changes to the estimate (not applied with `--legacy`)
 - **Boundary reported at the window centre.** v1.1.0 reported the window start, which made
-  every estimate about 50 bp short (simulated reads: median error -49 to -53 bp before,
-  +2 to +3 bp now).
+  every estimate about 50 bp short.
 - **A k-mer with no hit in a window counts as zero.** v1.1.0 counted it as one hit. In HG002
   reads where the two rules disagree, zero was closer to the boundary of HG002's own assembly
   in 92 of 93 ONT reads and 184 of 185 PacBio HiFi reads.
