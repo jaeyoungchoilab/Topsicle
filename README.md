@@ -160,31 +160,7 @@ The red line indicate the estimated telomere-subtelomere boundary point.
 
 The [tutorial](docs/tutorial.md) explains every column, the read flags and the summary at the end of the run on the example reads ([step 3](docs/tutorial.md#3-read-the-main-output-file) and [step 4](docs/tutorial.md#4-read-the-summary-at-the-end-of-the-run)).
 
-### 2.2: Plotting and visualization of raw data (Optional)
-Plot telomere k-mer matches in the sequencing read and a heatmap counting the different phases of the telomere k-mer. We recommend to use as input data the reads that have passed the filters from Topsicle and used for estimating the telomere length.
-
-As a note, this option is not developed to be called directly yet, so we still need to call it using python3 $TOPSICLE_PATH/overview_plot.py as below:
-
-```bash
-python3 $TOPSICLE_PATH/overview_plot.py \
-  --inputDir "$input_dir" \
-  --outputDir "$output_dir" \
-  --pattern $telo_pattern \
-  --minSeqLength 9000 \
-  --telophrase 4 \
-  --recfindingpattern \
-  --rawcount
-```
-
-**Descriptive plot** displaying telomere repeat counts in the first 40 reads: 
-
-<img src="Topsicle_demo/result_justone/descriptive_plot_1.png" width="500">
-
-**Heatmap** displaying telomere repeat count by telomere k-mers of different phases:
-
-<img src="Topsicle_demo/result_justone/heatmap_1.png" width="450">
-
-
+To check the telomere repeat before a run, the script `overview_plot.py` draws where the repeat lies in each read and a heatmap of the bases that follow each of its k-mers. See [Not sure which repeat?](docs/tutorial.md#not-sure-which-repeat-check-your-reads-optional) in the tutorial.
 
 ## 3. Troubleshooting
 

@@ -256,7 +256,39 @@ topsicle \
 
 The lower cutoff and shorter k-mer keep 27 reads instead of 17.
 
-If you are not sure which repeat your species has, tools such as Tandem Repeats Finder or tidk report the most abundant repeats, and reads that align to the chromosome ends of a reference genome are likely to carry it. The heatmap described in the README section [Plotting and visualization of raw data](../README.md#22-plotting-and-visualization-of-raw-data-optional) shows which repeats are present in your reads.
+### Not sure which repeat? Check your reads (optional)
+
+If you are not sure which repeat your species has, tools such as Tandem Repeats Finder or tidk report the most abundant repeats, and reads that align to the chromosome ends of a reference genome are likely to carry it.
+
+You can then check a candidate repeat against your reads with `overview_plot.py`. It is a separate script in the top folder of the repository, and is run with `python3`:
+
+```bash
+python3 overview_plot.py \
+  --inputDir Topsicle_demo/data_col0_teloreg_chr \
+  --outputDir tutorial_repeat_check \
+  --pattern CCCTAAA \
+  --recfindingpattern --rawcount
+```
+
+The script takes the reads with a TRC above 0.7 (17 of the example reads) and writes:
+
+| File | What it is |
+|------|------------|
+| `descriptive_plot_1.png` | Where the repeat is found along each read (at most 40 reads are drawn) |
+| `heatmap_1.png` | Written with `--recfindingpattern`: which bases follow each k-mer of the repeat |
+| `heatmap_rawcount_1.csv` | Written with `--rawcount`: the matches behind the heatmap, one per line |
+
+The descriptive plot for the example reads:
+
+<img src="../Topsicle_demo/result_justone/descriptive_plot_1.png" width="500">
+
+Each line is one read, and each mark is one copy of the repeat. Blue reads carry the telomere at their start (the C-rich strand); orange reads carry it at their end (the G-rich strand) and are drawn from that end. In a read from a telomere the marks are dense for the length of the telomere and then stop.
+
+The heatmap:
+
+<img src="../Topsicle_demo/result_justone/heatmap_1.png" width="450">
+
+Each column is one k-mer of the repeat (5-mers here), and each row is the pair of bases that follows it in the reads. A 5-mer and the next 2 bases make up one 7 bp repeat, so the right repeat gives one dark cell in every column: `AAACC` is followed by `CT`, `AACCC` by `TA`, and so on, which spells out the repeat. If the dark cells are missing, or spell a different sequence, the pattern does not fit your reads. The paler cells are sequencing errors and variants of the repeat.
 
 ## 7. Use case A: raw whole-genome reads, no reference genome
 
