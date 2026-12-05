@@ -11,7 +11,7 @@ Speed, and fixes from a line-by-line check of the code against the published met
 - `--threads` now helps on a single input file.
 - Test runs on 2 cores: 197 s to 3.0 s on 1,734 HG002 PacBio HiFi telomere reads; 74 s to 2.4 s
   on 681 HG002 ONT telomere reads; 32 s to 3.6 s on a simulated whole-genome file of 20,000
-  reads. The table is in the README.
+  reads. The table is in the README. Each 2.0.0 time includes about 2 seconds of start-up.
 
 ### Changes to the estimate (not applied with `--legacy`)
 - **Boundary reported at the window centre.** v1.1.0 reported the window start, which made
