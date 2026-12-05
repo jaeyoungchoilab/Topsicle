@@ -208,6 +208,8 @@ It is advised to run this supplemental function prior to running the main functi
 
 ## 3. Troubleshooting
 
+See [Common problems](docs/tutorial.md#9-common-problems) in the tutorial. If Topsicle finds few or no telomere reads, check the telomere pattern first (below). For anything else, please open an issue on GitHub.
+
 ### 3.0. Telomere pattern
 
 Telomere repeat sequence that will be searched in the long read data need to be:
@@ -235,29 +237,6 @@ From version 2.0.0, if the G-rich strand is given instead (for example TTAGGG), 
 
 We highly recommend the user to generate [heatmap profile](#22-plotting-and-visualization-of-raw-data-optional) and check the input telomere sequence.
 
-
-### 3.1. The code runs but no output
-
-1. Check telomere pattern 
-
-See [3.0. Telomere pattern](#30-telomere-pattern) for details.
-
-2. Check flags and input:
-
-Sometimes, input can be missing or in the wrong format, and the code will not have any output then. A missing flag can be a reason for not being able to run as well. Providing a higher value of TRC (such as TRC > 0.6) can help, too. 
-
-### 3.2. Run out of memory 
-1. Check if you printed out so many plots or not (with the flag --plot)
-
-2. Double-check the memory allowance 
-
-### 3.3: Not enough resources
-This issue usually appears when running whole genome analysis but using fewer than 6 cores in 24 hours for testing files that are more than 20GB and/or more than 1 million reads (observations based on testing trials on KU HPC)
-1. It is recommended to have more resources allocated - maybe more cores, more time, or both. From version 2.0.0 Topsicle reads each file once and uses all `--threads` on it, so splitting a large file into parts is no longer needed.
-2. Using a conservative TRC cutoff (for example, TRC > 0.7) can help reduce the number of reads that Topsicle has to analyze.
-3. If the analysis keeps cancelling after several attempts, please keep in mind that even though Topsicle returns some results in the telolengths_all.csv file, it might not look through and contain results from every read with telomere and their length. However, this file should provide some information. We also recommend submitting an issue request on GitHub if this keeps happening.
-
-**Note:** It will echo **"All telomere found, have a nice day."** when Topsicle checked all reads in the dataset. It is highly recommended to have a log file and look for this line when running Topsicle on a big dataset.
 
 ## 4. Versions and reproducing published results
 

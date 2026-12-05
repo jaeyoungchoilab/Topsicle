@@ -364,6 +364,10 @@ Things to keep in mind:
 
 **Many reads are flagged `internal_gap`.** Plot a few of them (step 5). If the reads show a telomere, a clear gap, and then another long block of repeats, your species may have telomere-like repeats close to the chromosome ends, and the flagged lengths are too long. If the gaps are short dips inside an otherwise continuous telomere, they are more likely sequencing errors.
 
+**The log does not end with `All telomere found, have a nice day.`** The run stopped before Topsicle had gone through every read, for example because the job ran out of time. The reads already written to `telolengths_all.csv` are fine, but the file is not complete. Run it again with more time or more `--threads`; a stricter `--cutoff` (for example 0.7) also leaves fewer reads to measure.
+
+**A whole-genome run with `--plot`.** `--plot` writes one picture for every telomere read. On a large dataset leave it off, and plot single reads with `--read_check` (step 5).
+
 **`Output file ... already exists and is not empty`.** Topsicle does not overwrite an earlier result. Use a new output folder, or add `--override`.
 
 **A warning about the recommended cutoff.** The suggestion comes from a curve fitted to telomere length against TRC, and it is not reliable when the reads do not show a levelling-off (step 4). Use the median for the cutoff you chose.
