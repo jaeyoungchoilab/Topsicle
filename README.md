@@ -14,12 +14,9 @@ Nguyen, L., & Choi, J. Y. (2025). Topsicle: a method for estimating telomere len
 
 * [1. Getting started](#1-getting-started)
 * [2. Running Topsicle](#2-running-topsicle)
-  * [2.1.1 Quick example of running Topsicle](#211-quick-example-of-running-topsicle)
-  * [2.1.2 Detailed explanation of running Topsicle](#212-detailed-explanation-of-running-topsicle)
-  * [2.1.3 Explanation of output](#213-explanation-of-output)
-  * [2.2. Plotting and visualization of raw data(Optional)](#22-plotting-and-visualization-of-raw-data-optional)
-  * [2.3. Topsicle workflow](#23-topsicle-workflow)
 * [3. Troubleshooting](#3-troubleshooting)
+* [4. Versions and reproducing published results](#4-versions-and-reproducing-published-results)
+* [Tutorial](docs/tutorial.md)
 
 ## 1. Getting started
 
@@ -77,7 +74,7 @@ New to Topsicle? The [tutorial](docs/tutorial.md) walks through a complete run o
 
 Topsicle works in two steps. It first finds the telomere reads: reads whose first or last 1,000 bp are rich in k-mers of the telomere repeat (the TRC statistic, `--cutoff`). In each of those reads it then slides a window along the read and places the telomere-subtelomere boundary where the repeat count drops. The method is explained in the [tutorial](docs/tutorial.md#2-run-topsicle-on-the-example-reads) and in the [paper](https://genomebiology.biomedcentral.com/articles/10.1186/s13059-025-03783-4).
 
-### 2.1.1: Quick example of running Topsicle
+### 2.1. Quick example
 
 General example:
 ```bash
@@ -100,7 +97,7 @@ Topsicle will output:
 - a .csv file (telolengths_all.csv) with the telomere lengths of each input reads passing the filtering parameters.
 - a quadratic fit plot to predict optimal TRC (Telomere Repeat Count statistics, which reflects how confident Topsicle is in identifying whether a read was sequenced from the telomere) threshold and corresponding telomere length.
 
-### 2.1.2: Detailed explanation of running Topsicle
+### 2.2. Options
 
 Explanation of each parameter (run topsicle --help):
 
@@ -126,7 +123,7 @@ Explanation of each parameter (run topsicle --help):
 | --threads, -t                | INT       | Number of CPU cores to use (default: all available cores). One core reads the file, the others find telomere boundaries, so this speeds up a single input file |
 | --version, -v               |        |  Show program's version number and exit                                         |
 
-#### Speed
+### 2.3. Speed
 
 Topsicle reads each input file once and uses all `--threads` on that one file, so there is no need to split a FASTQ into parts; for `.gz` input, the optional [rapidgzip](https://github.com/mxmlnkn/rapidgzip) lets it decompress with several threads. Run time of version 2.0.0 against version 1.1.0 on the same files (wall-clock time, 2 CPU cores, default settings; full-size whole-genome datasets have not been timed):
 
@@ -137,7 +134,7 @@ Topsicle reads each input file once and uses all `--threads` on that one file, s
 | Simulated whole-genome ONT file (`.fastq.gz`, 335 Mb) | 20,000 | 300 | 32 s | 3.6 s |
 | Simulated telomere-rich file (`.fastq`) | 4,000 | 1,494 | 260 s | 2.7 s |
 
-### 2.1.3 Explanation of output
+### 2.4. Output
 Topsicle will output a .csv file containing the read ID and telomere length of all reads in the --inputDir that passed filtering.
 
 Main outputs of interest.
